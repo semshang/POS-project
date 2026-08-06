@@ -1,0 +1,21 @@
+import Home from "./Home";
+import Auth from "./Auth";
+import Orders from "./Orders";
+import Tables from "./Tables";
+import Menu from "./Menu";
+import Dashboard from "./Dashboard";
+import AdminMenu from "./AdminMenu";
+import NewOrder from "./NewOrder";
+import OrderDetails from "./OrderDetails";
+import Inventory from "./Inventory";
+import Kitchen from "./Kitchen";
+import Rooms from "./Rooms";
+import Reservations from "./Reservations";
+import Customers from "./Customers";
+import Staff from "./Staff";
+import Reports from "./Reports";
+import Payments from "./Payments";
+import Settings from "./Settings";
+import Profile from "./Profile";
+
+export { Home, Auth, Orders, Tables, Menu, Dashboard, AdminMenu, NewOrder, OrderDetails, Inventory, Kitchen, Rooms, Reservations, Customers, Staff, Reports, Payments, Settings, Profile };

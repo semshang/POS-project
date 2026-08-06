@@ -1,0 +1,10 @@
+appId: com.paradiseinn.pos
+---
+- launchApp
+- tapOn: "Tables"
+- tapOn: "1"
+- tapOn: "Start Order"
+- tapOn: "Pancakes"
+- tapOn: "Order"
+- tapOn: "Orders"
+- assertVisible: "Table: 1"
