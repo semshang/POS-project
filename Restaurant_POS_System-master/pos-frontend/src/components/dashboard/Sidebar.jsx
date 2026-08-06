@@ -23,25 +23,55 @@ import { logout } from "../../https/index";
 import store from "../../redux/store";
 import { removeUser } from "../../redux/slices/userSlice";
 
-const navItems = [
-  { label: "Dashboard", path: "/dashboard", icon: Home },
+const mainNavItems = [
+  { label: "Home", path: "/dashboard", icon: Home },
   { label: "Orders", path: "/orders", icon: ClipboardList },
-  { label: "Tables", path: "/tables", icon: LayoutGrid },
+  { label: "Rooms", path: "/rooms", icon: LayoutGrid },
   { label: "Menu", path: "/menu", icon: MenuSquare },
+];
+
+const moreNavItems = [
   { label: "Inventory", path: "/inventory", icon: Package },
-  { label: "Kitchen (KDS)", path: "/kds", icon: ChefHat },
-  { label: "Rooms", path: "/rooms", icon: BedDouble },
-  { label: "Reservations", path: "/reservations", icon: CalendarDays },
-  { label: "Room Service", path: "/room-service", icon: ConciergeBell },
-  { label: "Customers", path: "/customers", icon: Users },
-  { label: "Staff", path: "/staff", icon: UserCircle },
   { label: "Reports", path: "/reports", icon: BarChart2 },
   { label: "Payments", path: "/payments", icon: CreditCard },
+  { label: "Reservations", path: "/reservations", icon: CalendarDays },
+  { label: "Staff & Roles", path: "/staff", icon: Users },
+  { label: "Tables", path: "/tables", icon: LayoutGrid },
+  { label: "Kitchen (KDS)", path: "/kds", icon: ChefHat },
+  { label: "Room Service", path: "/room-service", icon: ConciergeBell },
+  { label: "Customers", path: "/customers", icon: UserCircle },
   { label: "Settings", path: "/settings", icon: Settings },
 ];
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
   const location = useLocation();
+
+  const renderNavGroup = (items, title) => (
+    <div className="mb-6">
+      {title && <h3 className="px-4 text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{title}</h3>}
+      <div className="space-y-1">
+        {items.map((item) => {
+          const isActive = location.pathname === item.path;
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.label}
+              to={item.path}
+              onClick={() => setIsOpen && setIsOpen(false)}
+              className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 ${
+                isActive 
+                  ? "bg-navBar text-navBarText font-medium" 
+                  : "text-white/70 hover:bg-navBar/50 hover:text-white"
+              }`}
+            >
+              <Icon size={20} className={isActive ? "text-navBarText" : ""} />
+              <span className="text-sm">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -53,7 +83,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         />
       )}
 
-      <aside className={`fixed md:sticky top-0 left-0 z-50 w-64 bg-[#0A1A14] text-white flex flex-col h-screen overflow-y-auto scrollbar-hide transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`fixed md:sticky top-0 left-0 z-50 w-64 bg-primary text-white flex flex-col h-screen overflow-y-auto scrollbar-hide transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         {/* Logo */}
         <div className="flex flex-col items-center pt-6 pb-2 relative">
           <button 
@@ -68,26 +98,10 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-4 py-4 space-y-1">
-        {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.label}
-              to={item.path}
-              onClick={() => setIsOpen && setIsOpen(false)}
-              className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 ${
-                isActive 
-                  ? "bg-[#183126] text-white font-medium" 
-                  : "text-white/70 hover:bg-[#183126]/50 hover:text-white"
-              }`}
-            >
-              <Icon size={20} className={isActive ? "text-white" : ""} />
-              <span className="text-sm">{item.label}</span>
-            </Link>
-          );
-        })}
+      {/* TODO: gate nav items by permission, see pos-mobile hasAnyPermission */}
+      <nav className="flex-1 px-4 py-4">
+        {renderNavGroup(mainNavItems, "Main Menu")}
+        {renderNavGroup(moreNavItems, "More")}
       </nav>
 
       {/* Bottom Profile Widget */}

@@ -1,5 +1,8 @@
 import React from "react";
-import { Plus, Minus, Trash2, User, Phone, Users, Save, Send, Printer, CreditCard, ChevronDown } from "lucide-react";
+import { Plus, Minus, Trash2, User, Phone, Users, Save, Send, Printer, CreditCard } from "lucide-react";
+import Input from "../shared/Input";
+import Button from "../shared/Button";
+import Card from "../shared/Card";
 
 const OrderCart = ({ 
   cart, 
@@ -35,79 +38,77 @@ const OrderCart = ({
   const grandTotal = subtotal + serviceCharge + vat - discount;
 
   return (
-    <div className="flex-[2] min-w-[350px] bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-full overflow-hidden">
+    <Card className="flex-[2] min-w-[350px] flex flex-col h-full overflow-hidden !p-0">
       {/* Header & Customer Info */}
-      <div className="p-4 border-b border-gray-100 bg-gray-50/50">
+      <div className="p-4 border-b border-border bg-surface">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-gray-800">
-            Order Cart {selectedTable && <span className="text-[#1E7B44] bg-[#E6F4EA] px-2 py-0.5 rounded text-sm ml-2">Table {selectedTable.tableNo}</span>}
+          <h2 className="text-h2 font-bold text-text">
+            Current Order {selectedTable && <span className="text-success bg-successBg px-2 py-0.5 rounded text-sm ml-2">Table {selectedTable.tableNo}</span>}
           </h2>
-          <span className="text-sm font-semibold text-gray-500">{cart.length} Items</span>
+          <span className="text-sm font-semibold text-subtext">{cart.length} Items</span>
         </div>
 
         <div className="space-y-2">
           <div className="flex gap-2">
-            <div className="relative flex-1">
-              <User className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-              <input 
-                type="text" 
+            <div className="flex-1">
+              <Input 
                 placeholder="Customer Name"
                 value={customerDetails.name}
                 onChange={(e) => setCustomerDetails({...customerDetails, name: e.target.value})}
-                className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#0B3B2E] transition-colors placeholder:text-gray-400"
+                icon={User}
+                className="mb-0"
               />
             </div>
-            <div className="relative w-28">
-              <Phone className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-              <input 
-                type="text" 
+            <div className="w-28">
+              <Input 
                 placeholder="Phone"
                 value={customerDetails.phone}
                 onChange={(e) => setCustomerDetails({...customerDetails, phone: e.target.value})}
-                className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#0B3B2E] transition-colors placeholder:text-gray-400"
+                icon={Phone}
+                className="mb-0"
               />
             </div>
           </div>
-          <div className="relative w-full">
-            <Users className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-            <input 
+          <div>
+            <Input 
               type="number" 
               placeholder="Number of Guests"
               value={customerDetails.guests}
               onChange={(e) => setCustomerDetails({...customerDetails, guests: e.target.value})}
-              className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#0B3B2E] transition-colors placeholder:text-gray-400"
+              icon={Users}
+              className="mb-0"
             />
           </div>
         </div>
       </div>
 
       {/* Cart Items */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-background">
         {cart.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-gray-400 space-y-3">
-            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center">
-              <Trash2 size={24} className="text-gray-300" />
+          <div className="h-full flex flex-col items-center justify-center text-subtext space-y-3">
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center border border-border">
+              <Trash2 size={24} className="text-border" />
             </div>
-            <p className="text-sm font-medium">Cart is empty</p>
+            <p className="text-body2 font-medium">Cart is empty</p>
           </div>
         ) : (
           cart.map((item, idx) => (
-            <div key={`${item._id}-${idx}`} className="flex gap-3 items-start group">
+            <div key={`${item._id}-${idx}`} className="flex gap-3 items-start group border-b border-border/50 pb-4 last:border-0 last:pb-0">
               <div className="flex-1">
                 <div className="flex justify-between items-start">
-                  <h3 className="text-sm font-bold text-gray-800 leading-tight">{item.name}</h3>
-                  <span className="text-sm font-bold text-[#0B3B2E] whitespace-nowrap ml-2">NPR {item.price * item.quantity}</span>
+                  <h3 className="text-body1 font-bold text-text leading-tight">{item.name}</h3>
+                  <span className="text-body1 font-bold text-primary whitespace-nowrap ml-2">NPR {item.price * item.quantity}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-gray-500 font-medium">NPR {item.price} / each</span>
+                  <span className="text-caption text-subtext font-medium">NPR {item.price} / each</span>
                 </div>
                 <div className="flex items-center justify-between mt-3">
-                  <div className="flex items-center bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
-                    <button onClick={() => updateQuantity(item._id, -1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"><Minus size={14} /></button>
-                    <span className="text-sm font-bold w-8 text-center text-gray-900">{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item._id, 1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"><Plus size={14} /></button>
+                  <div className="flex items-center bg-white border border-border rounded-lg overflow-hidden">
+                    <button onClick={() => updateQuantity(item._id, -1)} className="w-8 h-8 flex items-center justify-center text-subtext hover:bg-background transition-colors"><Minus size={14} /></button>
+                    <span className="text-sm font-bold w-8 text-center text-text">{item.quantity}</span>
+                    <button onClick={() => updateQuantity(item._id, 1)} className="w-8 h-8 flex items-center justify-center text-subtext hover:bg-background transition-colors"><Plus size={14} /></button>
                   </div>
-                  <button onClick={() => removeItem(item._id)} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                  <button onClick={() => removeItem(item._id)} className="p-2 text-border hover:text-danger hover:bg-dangerBg rounded-lg transition-colors">
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -118,62 +119,58 @@ const OrderCart = ({
       </div>
 
       {/* Totals & Actions */}
-      <div className="border-t border-gray-100 bg-white">
-        <div className="p-4 space-y-2 bg-gray-50/50">
-          <div className="flex justify-between text-xs font-medium text-gray-500">
+      <div className="border-t border-border bg-surface">
+        <div className="p-4 space-y-2 bg-background/50">
+          <div className="flex justify-between text-caption font-medium text-subtext">
             <span>Subtotal</span>
             <span>NPR {subtotal.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-xs font-medium text-gray-500">
+          <div className="flex justify-between text-caption font-medium text-subtext">
             <span>Discount (0%)</span>
             <span>- NPR {discount.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-xs font-medium text-gray-500">
+          <div className="flex justify-between text-caption font-medium text-subtext">
             <span>Service Charge (10%)</span>
             <span>NPR {serviceCharge.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-xs font-medium text-gray-500">
+          <div className="flex justify-between text-caption font-medium text-subtext">
             <span>VAT (13%)</span>
             <span>NPR {vat.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-lg font-black text-gray-900 pt-2 border-t border-gray-200 mt-2">
+          <div className="flex justify-between text-h3 font-black text-text pt-2 border-t border-border mt-2">
             <span>Grand Total</span>
-            <span className="text-[#1E7B44]">NPR {grandTotal.toFixed(2)}</span>
+            <span className="text-primary">NPR {grandTotal.toFixed(2)}</span>
           </div>
         </div>
 
         <div className="p-4 grid grid-cols-2 gap-2">
-          <button 
-            onClick={onHold}
+          <Button 
+            title={<><Save size={16} className="mr-2" /> Hold</>}
+            onPress={onHold}
             disabled={cart.length === 0}
-            className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 text-gray-700 font-bold text-sm rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Save size={16} /> Hold Order
-          </button>
-          <button 
-            onClick={onPrintKOT}
+            className="bg-white border border-border !text-text hover:bg-background shadow-sm"
+          />
+          <Button 
+            title={<><Printer size={16} className="mr-2" /> Print</>}
+            onPress={onPrintKOT}
             disabled={cart.length === 0}
-            className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 text-gray-700 font-bold text-sm rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Printer size={16} /> Print KOT
-          </button>
-          <button 
-            onClick={onSendToKitchen}
+            className="bg-white border border-border !text-text hover:bg-background shadow-sm"
+          />
+          <Button 
+            title={<><Send size={16} className="mr-2" /> Kitchen</>}
+            onPress={onSendToKitchen}
             disabled={cart.length === 0}
-            className="flex items-center justify-center gap-2 py-3 bg-[#F2994A] text-white font-bold text-sm rounded-xl hover:bg-[#e08b41] transition-all shadow-sm shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Send size={16} /> Kitchen
-          </button>
-          <button 
-            onClick={onProceedToPayment}
+            className="bg-[#F2994A] border-[#F2994A] hover:bg-[#e08b41] shadow-sm text-white"
+          />
+          <Button 
+            title={<><CreditCard size={16} className="mr-2" /> Pay</>}
+            onPress={onProceedToPayment}
             disabled={cart.length === 0}
-            className="flex items-center justify-center gap-2 py-3 bg-[#1E7B44] text-white font-bold text-sm rounded-xl hover:bg-[#186638] transition-all shadow-sm shadow-green-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <CreditCard size={16} /> Pay Now
-          </button>
+            className="bg-success border-success hover:bg-success/90 shadow-sm text-white"
+          />
         </div>
       </div>
-    </div>
+    </Card>
   );
 };
 

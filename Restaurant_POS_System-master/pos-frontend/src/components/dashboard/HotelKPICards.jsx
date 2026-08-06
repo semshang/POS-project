@@ -1,6 +1,7 @@
 import React from "react";
 import { Bed, Users, Calendar, LogIn, LogOut, Activity } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
+import Card from "../shared/Card";
 
 const sparklineData = {
   green: [{v: 10}, {v: 25}, {v: 20}, {v: 45}, {v: 30}, {v: 50}, {v: 75}],
@@ -77,18 +78,18 @@ const HotelKPICards = ({ data }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
       {cards.map((card, idx) => (
-        <div key={`hotel-kpi-${idx}`} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col justify-between">
+        <Card key={`hotel-kpi-${idx}`} className="flex flex-col justify-between p-4 min-h-[160px]">
           <div className="flex items-start gap-3 mb-4">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center ${card.iconBg} flex-shrink-0`}>
               {card.icon}
             </div>
             <div>
-              <p className="text-gray-500 text-xs font-medium mb-1">{card.title}</p>
-              <h3 className="text-xl font-bold text-gray-800">{card.value}</h3>
+              <p className="text-body2 text-subtext font-medium mb-1">{card.title}</p>
+              <h3 className="text-h2 text-text font-bold leading-tight">{card.value}</h3>
             </div>
           </div>
           
-          <div>
+          <div className="flex flex-col flex-1 justify-end">
             <p className={`text-[10px] font-medium mb-2 ${card.changeColor}`}>
               {card.change}
             </p>
@@ -100,7 +101,7 @@ const HotelKPICards = ({ data }) => {
               </ResponsiveContainer>
             </div>
           </div>
-        </div>
+        </Card>
       ))}
     </div>
   );

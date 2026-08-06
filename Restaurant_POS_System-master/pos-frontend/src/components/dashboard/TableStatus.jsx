@@ -1,49 +1,49 @@
-import React from "react";
 import { Link } from "react-router-dom";
+import Card from "../shared/Card";
 
 const getStatusStyles = (status) => {
   const normStatus = (status || "").toLowerCase();
   switch (normStatus) {
     case "available":
-      return { bg: "bg-[#EAF5ED]", num: "text-gray-900", seats: "text-[#1E7B44]" };
+      return { bg: "bg-successBg", num: "text-text", seats: "text-success" };
     case "occupied":
-      return { bg: "bg-[#E25C52]", num: "text-white", seats: "text-white" };
+      return { bg: "bg-danger", num: "text-white", seats: "text-white" };
     case "reserved":
-      return { bg: "bg-[#FFD966]", num: "text-gray-900", seats: "text-gray-900" };
+      return { bg: "bg-warning", num: "text-text", seats: "text-text" };
     case "cleaning":
-      return { bg: "bg-[#F5F5F5]", num: "text-gray-500", seats: "text-gray-500" };
+      return { bg: "bg-border", num: "text-subtext", seats: "text-subtext" };
     case "selected":
-      return { bg: "bg-[#0A1A14]", num: "text-white", seats: "text-white" };
+      return { bg: "bg-primaryDark", num: "text-white", seats: "text-white" };
     default:
-      return { bg: "bg-gray-100", num: "text-gray-800", seats: "text-gray-800" };
+      return { bg: "bg-background", num: "text-text", seats: "text-text" };
   }
 };
 
 const TableStatus = ({ tables = [] }) => {
   return (
-    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 h-full flex flex-col">
+    <Card className="p-5 h-full flex flex-col">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-bold text-gray-800">Table Status</h2>
-        <Link to="/tables" className="text-xs font-semibold text-gray-500 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">
+        <h2 className="text-h3 font-bold text-text">Table Status</h2>
+        <Link to="/tables" className="text-xs font-semibold text-subtext border border-border px-3 py-1.5 rounded-lg hover:bg-background transition-colors">
           View All
         </Link>
       </div>
 
       <div className="grid grid-cols-2 gap-y-4 mb-8">
-        <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-          <div className="w-3 h-3 rounded-full bg-[#1E7B44]"></div>
+        <div className="flex items-center gap-2 text-body2 text-subtext font-medium">
+          <div className="w-3 h-3 rounded-full bg-success"></div>
           Available
         </div>
-        <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-          <div className="w-3 h-3 rounded-full bg-[#E25C52]"></div>
+        <div className="flex items-center gap-2 text-body2 text-subtext font-medium">
+          <div className="w-3 h-3 rounded-full bg-danger"></div>
           Occupied
         </div>
-        <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-          <div className="w-3 h-3 rounded-full bg-[#F39C12]"></div>
+        <div className="flex items-center gap-2 text-body2 text-subtext font-medium">
+          <div className="w-3 h-3 rounded-full bg-warning"></div>
           Reserved
         </div>
-        <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-          <div className="w-3 h-3 rounded-full bg-[#7F8C8D]"></div>
+        <div className="flex items-center gap-2 text-body2 text-subtext font-medium">
+          <div className="w-3 h-3 rounded-full bg-border"></div>
           Cleaning
         </div>
       </div>
@@ -68,12 +68,12 @@ const TableStatus = ({ tables = [] }) => {
             })}
           </div>
         ) : (
-          <div className="flex items-center justify-center h-full text-gray-400 text-sm">
+          <div className="flex items-center justify-center h-full text-subtext text-body2">
             No tables configured.
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 };
 

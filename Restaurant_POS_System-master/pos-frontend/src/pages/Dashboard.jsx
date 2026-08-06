@@ -77,16 +77,16 @@ const Dashboard = () => {
   if (isLoading) {
     return (
       <div className="h-full flex items-center justify-center">
-        <Loader2 className="animate-spin text-[#0B3B2E]" size={48} />
+        <Loader2 className="animate-spin text-primary" size={48} />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-red-500">
-        <p className="text-xl font-bold">Failed to load dashboard data</p>
-        <p className="text-sm">Please try again later.</p>
+      <div className="h-full flex flex-col items-center justify-center text-danger">
+        <p className="text-h3 font-bold mb-2">Failed to load dashboard data</p>
+        <p className="text-body2 text-subtext">Please try again later.</p>
       </div>
     );
   }

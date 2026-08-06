@@ -1,5 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { Search, Plus, Loader2 } from "lucide-react";
+import Input from "../shared/Input";
+import Button from "../shared/Button";
+import Card from "../shared/Card";
 
 const MenuBrowser = ({ categories, menuItems, isLoading, onAddToCart }) => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -14,27 +17,24 @@ const MenuBrowser = ({ categories, menuItems, isLoading, onAddToCart }) => {
   }, [menuItems, searchQuery, activeCategory]);
 
   return (
-    <div className="flex-[3] bg-gray-50 flex flex-col h-full overflow-hidden">
+    <div className="flex-[3] bg-background flex flex-col h-full overflow-hidden">
       {/* Top Search & Filter */}
-      <div className="p-4 bg-white border-b border-gray-100 flex flex-col gap-4 shadow-sm z-10">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="text"
-            placeholder="Search menu items..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-900 focus:outline-none focus:border-[#0B3B2E] focus:ring-4 focus:ring-[#0B3B2E]/10 transition-all placeholder:text-gray-400"
-          />
-        </div>
+      <div className="p-4 bg-surface border-b border-border flex flex-col gap-4 shadow-sm z-10 rounded-xl mb-4">
+        <Input
+          placeholder="Search menu items..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          icon={Search}
+          className="mb-0"
+        />
         
         <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
           <button
             onClick={() => setActiveCategory("All")}
-            className={`px-5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
+            className={`px-5 py-2 rounded-full text-body2 font-semibold whitespace-nowrap transition-colors ${
               activeCategory === "All" 
-                ? 'bg-[#0B3B2E] text-white shadow-md' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-primary text-white shadow-md' 
+                : 'bg-background text-subtext hover:bg-white/50'
             }`}
           >
             All Items
@@ -43,10 +43,10 @@ const MenuBrowser = ({ categories, menuItems, isLoading, onAddToCart }) => {
             <button
               key={cat._id}
               onClick={() => setActiveCategory(cat._id)}
-              className={`px-5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
+              className={`px-5 py-2 rounded-full text-body2 font-semibold whitespace-nowrap transition-colors ${
                 activeCategory === cat._id 
-                  ? 'bg-[#0B3B2E] text-white shadow-md' 
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-primary text-white shadow-md' 
+                  : 'bg-background text-subtext hover:bg-white/50'
               }`}
             >
               {cat.name}
@@ -56,53 +56,65 @@ const MenuBrowser = ({ categories, menuItems, isLoading, onAddToCart }) => {
       </div>
 
       {/* Menu Grid */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto pb-4">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
+            <Loader2 className="animate-spin text-primary" size={32} />
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-gray-500 text-sm font-medium">
+          <div className="flex items-center justify-center h-full text-subtext text-sm font-medium">
             No items found.
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pb-20">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pb-20 pr-2">
             {filteredItems.map(item => (
-              <div 
+              <Card 
                 key={item._id} 
-                className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-shadow group flex flex-col"
+                className={`overflow-hidden hover:shadow-md transition-shadow group flex flex-col !p-0 ${!item.isAvailable ? 'opacity-60' : ''}`}
               >
-                <div className="h-32 bg-gray-100 relative overflow-hidden">
+                <div className="h-32 bg-background relative overflow-hidden">
                   {item.image ? (
                     <img src={item.image} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   ) : (
-                    <img src={`https://ui-avatars.com/api/?name=${item.name.charAt(0)}&background=random&color=fff`} alt={item.name} className="w-full h-full object-cover" />
+                    <img src={`https://ui-avatars.com/api/?name=${item.name.charAt(0)}&background=1E7B44&color=fff&size=150`} alt={item.name} className="w-full h-full object-cover" />
                   )}
                   {!item.isAvailable && (
-                    <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center">
-                      <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">Out of Stock</span>
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-sm">
+                      <span className="text-white text-sm font-bold transform -rotate-12">OUT OF STOCK</span>
+                    </div>
+                  )}
+                  {item.isTodaysSpecial && item.isAvailable && (
+                    <div className="absolute top-2 right-2 bg-warning px-2 py-1 rounded-md">
+                      <span className="text-white text-[10px] font-bold">TODAY'S SPECIAL</span>
                     </div>
                   )}
                 </div>
                 
                 <div className="p-3 flex flex-col flex-1">
                   <div className="flex-1">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">{item.categoryId?.name || 'Category'}</p>
-                    <h3 className="text-sm font-bold text-gray-800 line-clamp-2 leading-tight">{item.name}</h3>
+                    <h3 className="text-h3 font-bold text-text line-clamp-1 mb-1">{item.name}</h3>
+                    <p className="text-caption text-subtext mb-2">
+                      {item.categoryId?.name || 'Category'} {item.preparationTime ? `• ${item.preparationTime}m` : ''}
+                    </p>
                   </div>
                   
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-                    <span className="text-[#0B3B2E] font-extrabold text-sm">NPR {item.price}</span>
-                    <button
-                      onClick={() => item.isAvailable && onAddToCart(item)}
+                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
+                    <div className="flex items-center gap-2">
+                      <span className="text-primary font-bold text-body1">Rs. {item.price?.toFixed(2) || '0.00'}</span>
+                      {item.discount > 0 && (
+                        <span className="text-caption text-success font-bold line-through">-Rs. {item.discount}</span>
+                      )}
+                    </div>
+                    <Button
+                      title={<Plus size={16} strokeWidth={3} />}
+                      onPress={() => item.isAvailable && onAddToCart(item)}
                       disabled={!item.isAvailable}
-                      className="w-8 h-8 rounded-full bg-[#1E7B44] text-white flex items-center justify-center hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
-                    >
-                      <Plus size={16} strokeWidth={3} />
-                    </button>
+                      className="!p-0 w-8 h-8 rounded-full flex items-center justify-center"
+                      style={!item.isAvailable ? { backgroundColor: '#E5E7EB' } : {}}
+                    />
                   </div>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}

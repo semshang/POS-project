@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Utensils, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import Card from "../shared/Card";
 
 const RecentOrdersWidget = ({ orders = [] }) => {
   const [activeTab, setActiveTab] = useState("Recent Orders");
@@ -18,8 +19,8 @@ const RecentOrdersWidget = ({ orders = [] }) => {
   const displayData = formattedOrders;
 
   return (
-    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 h-full flex flex-col">
-      <div className="flex border-b border-gray-100 mb-4 gap-6">
+    <Card className="p-5 h-full flex flex-col">
+      <div className="flex border-b border-border mb-4 gap-6">
         {["Recent Orders"].map((tab) => (
           <button
             key={tab}
@@ -40,7 +41,7 @@ const RecentOrdersWidget = ({ orders = [] }) => {
         {displayData.length > 0 ? (
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-gray-400 border-b border-gray-50">
+              <tr className="text-subtext border-b border-border">
                 <th className="pb-3 font-medium">Order ID</th>
                 <th className="pb-3 font-medium">Type</th>
                 <th className="pb-3 font-medium">Table</th>
@@ -50,19 +51,19 @@ const RecentOrdersWidget = ({ orders = [] }) => {
             </thead>
             <tbody>
               {displayData.map((order, index) => (
-                <tr key={index} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                  <td className="py-3 text-gray-700 font-medium">{order.id}</td>
+                <tr key={index} className="border-b border-border/50 last:border-0 hover:bg-background transition-colors">
+                  <td className="py-3 text-text font-medium">{order.id}</td>
                   <td className="py-3">
-                    <Utensils size={18} className="text-[#1E7B44]" />
+                    <Utensils size={18} className="text-primary" />
                   </td>
-                  <td className="py-3 text-gray-600">{order.location}</td>
-                  <td className="py-3 text-gray-700 font-medium">{order.amount}</td>
+                  <td className="py-3 text-subtext">{order.location}</td>
+                  <td className="py-3 text-text font-medium">{order.amount}</td>
                   <td className="py-3">
                     <span
-                      className={`px-3 py-1 text-xs font-medium rounded-md ${
-                        order.status === "Completed" || order.status === "Ready"
-                          ? "bg-[#E6F4EA] text-[#1E7B44]"
-                          : "bg-[#FFF3E0] text-[#E67E22]"
+                      className={`px-3 py-1 text-[11px] font-bold rounded-md ${
+                        order.status === "Completed" || order.status === "Ready" || order.status === "Paid"
+                          ? "bg-successBg text-success"
+                          : "bg-[#FFF3E0] text-[#E65100]"
                       }`}
                     >
                       {order.status}
@@ -80,11 +81,11 @@ const RecentOrdersWidget = ({ orders = [] }) => {
       </div>
       
       <div className="mt-4 pt-2">
-        <Link to="/orders" className="flex items-center gap-1 w-max text-sm font-medium text-[#1E7B44] hover:text-[#14532d] transition-colors">
+        <Link to="/orders" className="flex items-center gap-1 w-max text-sm font-medium text-primary hover:opacity-80 transition-opacity">
           View All Orders <ArrowRight size={16} />
         </Link>
       </div>
-    </div>
+    </Card>
   );
 };
 

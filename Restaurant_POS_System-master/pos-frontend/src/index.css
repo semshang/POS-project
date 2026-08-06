@@ -6,6 +6,31 @@
 
 body {
   font-family: 'Inter', sans-serif;
+  @apply bg-background text-text;
+}
+
+@layer components {
+  .text-h1 {
+    @apply text-[28px] font-bold text-text;
+  }
+  .text-h2 {
+    @apply text-[24px] font-bold text-text;
+  }
+  .text-h3 {
+    @apply text-[20px] font-semibold text-text;
+  }
+  .text-h4 {
+    @apply text-[18px] font-semibold text-text;
+  }
+  .text-body1 {
+    @apply text-[16px] font-normal text-text;
+  }
+  .text-body2 {
+    @apply text-[14px] font-normal text-subtext;
+  }
+  .text-caption {
+    @apply text-[12px] font-normal text-subtext;
+  }
 }
 
 /* FullScreenLoader.css */

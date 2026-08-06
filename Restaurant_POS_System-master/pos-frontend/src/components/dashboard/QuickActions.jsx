@@ -1,6 +1,7 @@
 import React from "react";
 import { ShoppingCart, ShoppingBag, CalendarPlus, UtensilsCrossed, PackagePlus, BarChart3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import Card from "../shared/Card";
 
 const QuickActions = () => {
   const navigate = useNavigate();
@@ -16,20 +17,20 @@ const QuickActions = () => {
 
   return (
     <div className="bg-transparent h-full flex flex-col">
-      <h2 className="text-lg font-semibold text-gray-800 mb-4 pl-1">Quick Actions</h2>
+      <h2 className="text-h3 font-semibold text-text mb-4 pl-1">Quick Actions</h2>
       
       <div className="grid grid-cols-3 gap-4 flex-1">
         {actions.map((action, idx) => (
-          <div
+          <Card
             key={idx}
             onClick={() => navigate(action.path)}
-            className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col items-center justify-center cursor-pointer hover:shadow-md transition-shadow gap-3 text-center"
+            className="p-4 flex flex-col items-center justify-center cursor-pointer hover:shadow-md transition-shadow gap-3 text-center"
           >
             <div className="flex items-center justify-center mb-1">
               {React.cloneElement(action.icon, { size: 30 })}
             </div>
-            <span className="text-xs font-semibold text-gray-700 leading-tight">{action.label}</span>
-          </div>
+            <span className="text-[11px] font-bold text-text leading-tight">{action.label}</span>
+          </Card>
         ))}
       </div>
     </div>

@@ -3,6 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import { register } from "../../https/index";
 import { enqueueSnackbar } from "notistack";
 import { User, Mail, Lock, Phone } from "lucide-react";
+import Input from "../shared/Input";
+import Button from "../shared/Button";
 
 const Register = ({ setIsRegister }) => {
   const [formData, setFormData] = useState({
@@ -33,86 +35,60 @@ const Register = ({ setIsRegister }) => {
   });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-gray-700 text-sm font-semibold mb-1.5">
-          Full Name
-        </label>
-        <div className="relative">
-          <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="John Doe"
-            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1E7B44]/20 focus:border-[#1E7B44] transition-all"
-            required
-          />
-        </div>
-      </div>
+    <form onSubmit={handleSubmit} className="w-full space-y-2">
+      <Input
+        variant="glass"
+        label="Full Name"
+        name="name"
+        value={formData.name}
+        onChange={handleChange}
+        placeholder="John Doe"
+        leftIcon={<User color="rgba(255,255,255,0.7)" size={20} />}
+        required
+      />
 
-      <div>
-        <label className="block text-gray-700 text-sm font-semibold mb-1.5">
-          Email Address
-        </label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="john@example.com"
-            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1E7B44]/20 focus:border-[#1E7B44] transition-all"
-            required
-          />
-        </div>
-      </div>
+      <Input
+        variant="glass"
+        label="Email Address"
+        name="email"
+        type="email"
+        value={formData.email}
+        onChange={handleChange}
+        placeholder="john@example.com"
+        leftIcon={<Mail color="rgba(255,255,255,0.7)" size={20} />}
+        required
+      />
 
-      <div>
-        <label className="block text-gray-700 text-sm font-semibold mb-1.5">
-          Phone Number
-        </label>
-        <div className="relative">
-          <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="text"
-            name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            placeholder="+971 50 000 0000"
-            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1E7B44]/20 focus:border-[#1E7B44] transition-all"
-            required
-          />
-        </div>
-      </div>
+      <Input
+        variant="glass"
+        label="Phone Number"
+        name="phone"
+        value={formData.phone}
+        onChange={handleChange}
+        placeholder="+971 50 000 0000"
+        leftIcon={<Phone color="rgba(255,255,255,0.7)" size={20} />}
+        required
+      />
 
-      <div>
-        <label className="block text-gray-700 text-sm font-semibold mb-1.5">
-          Password
-        </label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Create a password"
-            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1E7B44]/20 focus:border-[#1E7B44] transition-all"
-            required
-          />
-        </div>
-      </div>
+      <Input
+        variant="glass"
+        label="Password"
+        name="password"
+        value={formData.password}
+        onChange={handleChange}
+        placeholder="Create a password"
+        leftIcon={<Lock color="rgba(255,255,255,0.7)" size={20} />}
+        isPassword
+        required
+      />
 
-      <button
+      <Button
         type="submit"
-        disabled={registerMutation.isPending}
-        className="w-full rounded-xl mt-4 py-3 text-sm bg-[#1E7B44] hover:bg-green-800 text-white font-bold shadow-md transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
-      >
-        {registerMutation.isPending ? "Creating Account..." : "Sign Up"}
-      </button>
+        title="Sign Up"
+        loading={registerMutation.isPending}
+        disabled={!formData.name || !formData.email || !formData.password}
+        className="w-full mt-6"
+      />
     </form>
   );
 };

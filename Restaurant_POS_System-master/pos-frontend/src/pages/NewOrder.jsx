@@ -168,7 +168,7 @@ const NewOrder = () => {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="h-full flex flex-col md:flex-row gap-4 p-2 bg-gray-100"
+      className="h-full flex flex-col md:flex-row gap-4 bg-background"
     >
       <TableSelector 
         tables={tables} 
@@ -205,10 +205,10 @@ const NewOrder = () => {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden"
+              className="bg-surface rounded-2xl shadow-xl w-full max-w-lg overflow-hidden"
             >
-              <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-[#0B3B2E] text-white">
-                <h2 className="text-xl font-bold">Select Payment Method</h2>
+              <div className="p-6 border-b border-border flex justify-between items-center bg-primary text-white">
+                <h2 className="text-h2 font-bold text-white">Select Payment Method</h2>
                 <button onClick={() => setIsPaymentModalOpen(false)} className="p-1 hover:bg-white/20 rounded-lg transition-colors">
                   <X size={20} />
                 </button>
@@ -225,7 +225,7 @@ const NewOrder = () => {
                   <button
                     key={method.id}
                     onClick={() => handlePaymentSubmit(method.id)}
-                    className="flex flex-col items-center justify-center p-6 border-2 border-gray-100 rounded-xl hover:border-[#C8A548] hover:bg-[#C8A548]/5 transition-all text-gray-700 font-bold"
+                    className="flex flex-col items-center justify-center p-6 border-2 border-border rounded-xl hover:border-primary hover:bg-background transition-all text-text font-bold"
                   >
                     {method.icon}
                     {method.id}
