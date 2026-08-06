@@ -14,8 +14,8 @@ const useLoadData = () => {
       try {
         const { data } = await getUserData();
         console.log(data);
-        const { _id, name, email, phone, role } = data.data;
-        dispatch(setUser({ _id, name, email, phone, role }));
+        const { _id, name, email, phone, role, outlet } = data.data;
+        dispatch(setUser({ _id, name, email, phone, role, outlet }));
       } catch (error) {
         localStorage.removeItem("paradise_inn_token");
         dispatch(removeUser());

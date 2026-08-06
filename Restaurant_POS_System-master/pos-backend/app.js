@@ -11,10 +11,19 @@ const PORT = config.port;
 connectDB();
 
 // Middlewares
+const allowedOrigins = process.env.ALLOWED_ORIGINS 
+    ? process.env.ALLOWED_ORIGINS.split(',') 
+    : ['http://localhost:5173', 'http://localhost:8081']; // 5173 for web, 8081 for mobile dev
+
 app.use(cors({
     credentials: true,
     origin: function (origin, callback) {
-        callback(null, true);
+        // allow requests with no origin (like mobile apps or curl requests)
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
     }
 }))
 app.use(express.json()); // parse incoming request in json format
@@ -38,6 +47,7 @@ app.use("/uploads", express.static(path.join(__dirname, "public/uploads")));
 
 // Other Endpoints
 app.use("/api/user", require("./routes/userRoute"));
+app.use("/api/outlet", require("./routes/outletRoute"));
 
 app.use("/api/menu", require("./routes/menuRoute"));
 app.use("/api/order", require("./routes/orderRoute"));
@@ -63,8 +73,9 @@ const { Server } = require("socket.io");
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
-        origin: "*",
-        methods: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+        origin: allowedOrigins,
+        methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+        credentials: true
     }
 });
 

@@ -11,6 +11,8 @@ import SalesChart from "../components/dashboard/SalesChart";
 import InventoryLowStock from "../components/dashboard/InventoryLowStock";
 import QuickActions from "../components/dashboard/QuickActions";
 import { Loader2 } from "lucide-react";
+import { io } from "socket.io-client";
+import { useSelector } from "react-redux";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -24,15 +26,51 @@ const itemVariants = {
 
 const Dashboard = () => {
   const [period, setPeriod] = useState("today");
+  const user = useSelector((state) => state.user);
 
   useEffect(() => {
     document.title = "POS | Admin Dashboard";
   }, []);
 
-  const { data: resData, isLoading, isError } = useQuery({
+  const { data: resData, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboardSummary", period],
     queryFn: () => getDashboardSummary(period),
   });
+
+  useEffect(() => {
+    if (!user?._id) return;
+
+    // Use backend URL from env, or a relative fallback
+    const socket = io(import.meta.env.VITE_BACKEND_URL, {
+      withCredentials: true,
+    });
+
+    socket.on("connect", () => {
+      const outletId = user.outlet?._id || user.outlet;
+      // Depending on how role is populated, it might be an object or string
+      const roleName = user.role?.name || user.roleName || user.role;
+      
+      if (outletId) {
+        socket.emit("joinOutlet", outletId);
+      }
+      if (outletId && roleName) {
+        socket.emit("joinRole", { outletId, role: roleName });
+      }
+    });
+
+    socket.on('newOrder', refetch);
+    socket.on('orderUpdated', refetch);
+    socket.on('roomUpdated', refetch);
+    socket.on('reservationUpdated', refetch);
+
+    return () => {
+      socket.off('newOrder', refetch);
+      socket.off('orderUpdated', refetch);
+      socket.off('roomUpdated', refetch);
+      socket.off('reservationUpdated', refetch);
+      socket.disconnect();
+    };
+  }, [user, refetch]);
 
   const dashboardData = resData?.data?.data;
 

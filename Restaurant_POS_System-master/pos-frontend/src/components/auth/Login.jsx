@@ -39,7 +39,7 @@ const Login = () => {
       mutationFn: (reqData) => login(reqData),
       onSuccess: (res) => {
           const { data } = res;
-          const { _id, name, email, phone, role } = data.data;
+          const { _id, name, email, phone, role, outlet } = data.data;
           
           if (data.token) {
             localStorage.setItem("paradise_inn_token", data.token);

@@ -60,7 +60,7 @@ const login = async (req, res, next) => {
 
         const isMatch = await bcrypt.compare(password, isUserPresent.password);
         if(!isMatch){
-            console.log(`[LOGIN ERROR] Password mismatch for email: ${email}. Received password: "${password}", Expected hash: "${isUserPresent.password}"`);
+            console.log(`[LOGIN ERROR] Password mismatch for email: ${email}`);
             const error = createHttpError(401, "Invalid Credentials");
             return next(error);
         }
