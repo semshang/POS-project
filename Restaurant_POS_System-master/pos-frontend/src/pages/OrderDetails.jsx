@@ -2,8 +2,8 @@ import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Printer, Download, CheckCircle2 } from "lucide-react";
-import Card from "../shared/Card";
-import Button from "../shared/Button";
+import Card from "../components/shared/Card";
+import Button from "../components/shared/Button";
 
 const OrderDetails = () => {
   const navigate = useNavigate();

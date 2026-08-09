@@ -2,7 +2,7 @@ import axiosLib from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import NetInfo from '@react-native-community/netinfo';
 
-export const API_BASE_URL = 'http://192.168.1.71:8000';
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
 export const apiClient = axiosLib.create({
   // Use local IP for testing. In production, this would be the actual server URL.

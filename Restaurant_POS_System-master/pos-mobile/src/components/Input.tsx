@@ -10,20 +10,22 @@ interface InputProps extends TextInputProps {
   variant?: 'default' | 'glass';
   leftIcon?: React.ReactNode;
   isPassword?: boolean;
+  labelStyle?: any;
 }
 
-export const Input: React.FC<InputProps> = ({ 
-  label, 
-  error, 
+export const Input: React.FC<InputProps> = ({
+  label,
+  error,
   variant = 'default',
   leftIcon,
   isPassword,
-  style, 
-  ...props 
+  labelStyle,
+  style,
+  ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [secureText, setSecureText] = useState(isPassword);
-  
+
   // Animation value for focus border glow
   const focusAnim = React.useRef(new Animated.Value(0)).current;
 
@@ -48,7 +50,7 @@ export const Input: React.FC<InputProps> = ({
   };
 
   const isGlass = variant === 'glass';
-  
+
   const borderColor = focusAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [
@@ -62,11 +64,11 @@ export const Input: React.FC<InputProps> = ({
   return (
     <View style={styles.container}>
       {label && (
-        <Text style={[styles.label, isGlass && styles.glassLabel]}>
+        <Text style={[styles.label, isGlass && styles.glassLabel, labelStyle]}>
           {label}
         </Text>
       )}
-      
+
       <Animated.View style={[
         styles.inputContainer,
         isGlass ? styles.glassInputContainer : styles.defaultInputContainer,
@@ -79,7 +81,7 @@ export const Input: React.FC<InputProps> = ({
             {leftIcon}
           </View>
         )}
-        
+
         <TextInput
           style={[
             styles.input,
@@ -93,12 +95,12 @@ export const Input: React.FC<InputProps> = ({
         />
 
         {isPassword && (
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.rightIconContainer}
             onPress={() => setSecureText(!secureText)}
           >
-            {secureText ? 
-              <EyeOff color={isGlass ? 'rgba(255, 255, 255, 0.7)' : colors.subtext} size={20} /> : 
+            {secureText ?
+              <EyeOff color={isGlass ? 'rgba(255, 255, 255, 0.7)' : colors.subtext} size={20} /> :
               <Eye color={isGlass ? 'rgba(255, 255, 255, 0.7)' : colors.subtext} size={20} />
             }
           </TouchableOpacity>

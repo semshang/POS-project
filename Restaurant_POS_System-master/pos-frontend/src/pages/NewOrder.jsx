@@ -142,8 +142,9 @@ const NewOrder = () => {
         quantity: item.quantity,
         price: item.price * item.quantity
       })),
-      table: selectedTable._id,
-      tableNumber: selectedTable.tableNo,
+      room: selectedTable._id,
+      roomNumber: selectedTable.tableNo,
+      orderType: "Room Service",
       outlet: userOutlet,
       paymentMethod
     };

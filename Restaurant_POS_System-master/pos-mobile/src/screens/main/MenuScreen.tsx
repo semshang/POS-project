@@ -45,45 +45,45 @@ const AnimatedSuccessModal = ({ visible, orderData, onClose, onViewOrder }: any)
 
   return (
     <View style={styles.modalOverlay}>
-       <Animated.View style={[styles.successCard, { opacity, transform: [{ scale }] }]}>
-          <View style={styles.successIconWrapper}>
-             <View style={styles.successIconBg} />
-             <Animated.View style={{ transform: [{ scale: checkScale }] }}>
-                <CheckCircle2 color={colors.primary} size={72} />
-             </Animated.View>
-             <Sparkles color="#F59E0B" size={16} style={{ position: 'absolute', top: -10, left: -10 }} />
-             <Sparkles color="#10B981" size={12} style={{ position: 'absolute', bottom: -5, right: -15 }} />
-             <Sparkles color="#3B82F6" size={14} style={{ position: 'absolute', top: 20, right: -20 }} />
-          </View>
-          
-          <Text style={styles.successTitle}>Order Placed!</Text>
-          <Text style={styles.successSubtext}>Your order has been created successfully.{"\n"}Thank you!</Text>
+      <Animated.View style={[styles.successCard, { opacity, transform: [{ scale }] }]}>
+        <View style={styles.successIconWrapper}>
+          <View style={styles.successIconBg} />
+          <Animated.View style={{ transform: [{ scale: checkScale }] }}>
+            <CheckCircle2 color={colors.primary} size={72} />
+          </Animated.View>
+          <Sparkles color="#F59E0B" size={16} style={{ position: 'absolute', top: -10, left: -10 }} />
+          <Sparkles color="#10B981" size={12} style={{ position: 'absolute', bottom: -5, right: -15 }} />
+          <Sparkles color="#3B82F6" size={14} style={{ position: 'absolute', top: 20, right: -20 }} />
+        </View>
 
-          <View style={styles.successStatsBox}>
-             <View style={styles.successStatItem}>
-                <FileText color={colors.primary} size={24} style={{ marginBottom: 6 }} />
-                <Text style={styles.statLabel}>Order No.</Text>
-                <Text style={styles.statValue}>#{orderData?._id?.slice(-5).toUpperCase() || 'N/A'}</Text>
-             </View>
-             <View style={styles.successStatDivider} />
-             <View style={styles.successStatItem}>
-                <Utensils color={colors.primary} size={24} style={{ marginBottom: 6 }} />
-                <Text style={styles.statLabel}>Room/Order Type</Text>
-                <Text style={styles.statValue}>{orderData?.roomNo || 'Take Away'}</Text>
-             </View>
-             <View style={styles.successStatDivider} />
-             <View style={styles.successStatItem}>
-                <Clock color={colors.primary} size={24} style={{ marginBottom: 6 }} />
-                <Text style={styles.statLabel}>Time</Text>
-                <Text style={styles.statValue}>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-             </View>
-          </View>
+        <Text style={styles.successTitle}>Order Placed!</Text>
+        <Text style={styles.successSubtext}>Your order has been created successfully.{"\n"}Thank you!</Text>
 
-          <Button title="View Order" onPress={onViewOrder} style={styles.viewOrderBtn} />
-          <TouchableOpacity onPress={onClose} style={styles.continueBtn}>
-             <Text style={styles.continueBtnText}>Continue Ordering</Text>
-          </TouchableOpacity>
-       </Animated.View>
+        <View style={styles.successStatsBox}>
+          <View style={styles.successStatItem}>
+            <FileText color={colors.primary} size={24} style={{ marginBottom: 6 }} />
+            <Text style={styles.statLabel}>Order No.</Text>
+            <Text style={styles.statValue}>#{orderData?._id?.slice(-5).toUpperCase() || 'N/A'}</Text>
+          </View>
+          <View style={styles.successStatDivider} />
+          <View style={styles.successStatItem}>
+            <Utensils color={colors.primary} size={24} style={{ marginBottom: 6 }} />
+            <Text style={styles.statLabel}>Room/Order Type</Text>
+            <Text style={styles.statValue}>{orderData?.roomNo || 'Take Away'}</Text>
+          </View>
+          <View style={styles.successStatDivider} />
+          <View style={styles.successStatItem}>
+            <Clock color={colors.primary} size={24} style={{ marginBottom: 6 }} />
+            <Text style={styles.statLabel}>Time</Text>
+            <Text style={styles.statValue}>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+          </View>
+        </View>
+
+        <Button title="View Order" onPress={onViewOrder} style={styles.viewOrderBtn} />
+        <TouchableOpacity onPress={onClose} style={styles.continueBtn}>
+          <Text style={styles.continueBtnText}>Continue Ordering</Text>
+        </TouchableOpacity>
+      </Animated.View>
     </View>
   );
 };
@@ -301,7 +301,7 @@ export const MenuScreen = ({ navigation, route }: any) => {
         const res = await apiClient.post('/order', payload);
         orderResponseData = res.data?.data || res.data;
         if (orderResponseData?._id) {
-           setActiveOrderId(orderResponseData._id);
+          setActiveOrderId(orderResponseData._id);
         }
         // Backend now handles updating the room automatically
       }
@@ -329,10 +329,10 @@ export const MenuScreen = ({ navigation, route }: any) => {
   const renderMenuItem = useCallback(({ item }: { item: any }) => {
     const cartItem = cart.find(i => i._id === item._id);
     return (
-      <MenuItemCard 
-        item={item} 
-        cartItem={cartItem} 
-        isTablet={isTablet} 
+      <MenuItemCard
+        item={item}
+        cartItem={cartItem}
+        isTablet={isTablet}
         onPressItem={setSelectedItemToView}
         onAddCart={addToCart}
         onUpdateCartQty={updateCartQty}
@@ -394,7 +394,7 @@ export const MenuScreen = ({ navigation, route }: any) => {
             Rs. {Math.max(0, cartTotal - (parseFloat(discountAmount) || 0)).toFixed(2)}
           </Text>
         </View>
-        
+
         {isTablet && (
           <Button
             title={isSubmitting ? "Processing..." : "Place Order"}
@@ -434,9 +434,9 @@ export const MenuScreen = ({ navigation, route }: any) => {
                 <TouchableOpacity onPress={() => setCheckoutVisible(true)} style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <ShoppingCart size={24} color={colors.white} />
                   {totalItems > 0 && (
-                     <View style={{ backgroundColor: colors.danger, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 2, marginLeft: -10, marginTop: -10 }}>
-                        <Text style={{ color: colors.white, fontSize: 10, fontWeight: 'bold' }}>{totalItems}</Text>
-                     </View>
+                    <View style={{ backgroundColor: colors.danger, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 2, marginLeft: -10, marginTop: -10 }}>
+                      <Text style={{ color: colors.white, fontSize: 10, fontWeight: 'bold' }}>{totalItems}</Text>
+                    </View>
                   )}
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => navigation.navigate('More')}>
@@ -527,36 +527,36 @@ export const MenuScreen = ({ navigation, route }: any) => {
       <Modal visible={!!selectedItemToView} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, isTablet && { width: '50%', alignSelf: 'center' }]}>
-             <View style={styles.modalHeader}>
-                <Text style={typography.h2}>{selectedItemToView?.name}</Text>
-                <TouchableOpacity onPress={() => setSelectedItemToView(null)}><X size={24} color={colors.text} /></TouchableOpacity>
-             </View>
-             
-             <Image 
-                source={{ uri: selectedItemToView?.image?.startsWith('http') ? selectedItemToView.image : `${API_BASE_URL}${selectedItemToView?.image}` }} 
-                style={{ width: '100%', height: 200, borderRadius: 12, marginBottom: 16 }}
-                defaultSource={{ uri: `https://ui-avatars.com/api/?name=${selectedItemToView?.name?.charAt(0)}&background=1E7B44&color=fff&size=150` }}
-                resizeMode="contain"
-             />
-             <Text style={typography.h3}>Rs. {selectedItemToView?.price}</Text>
-             <Text style={[typography.body1, { marginVertical: 12 }]}>{selectedItemToView?.description || 'No description available.'}</Text>
-             
-             <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
-                <View style={{ backgroundColor: colors.surface, padding: 8, borderRadius: 8, flex: 1, alignItems: 'center' }}>
-                   <Clock color={colors.subtext} size={20} style={{ marginBottom: 4 }} />
-                   <Text style={typography.caption}>{selectedItemToView?.preparationTime || 15} mins</Text>
-                </View>
-                <View style={{ backgroundColor: colors.surface, padding: 8, borderRadius: 8, flex: 1, alignItems: 'center' }}>
-                   <Utensils color={colors.subtext} size={20} style={{ marginBottom: 4 }} />
-                   <Text style={typography.caption}>{selectedItemToView?.dietaryTags || 'None'}</Text>
-                </View>
-             </View>
+            <View style={styles.modalHeader}>
+              <Text style={typography.h2}>{selectedItemToView?.name}</Text>
+              <TouchableOpacity onPress={() => setSelectedItemToView(null)}><X size={24} color={colors.text} /></TouchableOpacity>
+            </View>
 
-             <Button 
-                title={selectedItemToView?.isAvailable === false ? "Out of Stock" : "Add to Order"}
-                onPress={() => { addToCart(selectedItemToView); setSelectedItemToView(null); }} 
-                disabled={selectedItemToView?.isAvailable === false}
-             />
+            <Image
+              source={{ uri: selectedItemToView?.image?.startsWith('http') ? selectedItemToView.image : `${API_BASE_URL}${selectedItemToView?.image}` }}
+              style={{ width: '100%', height: 200, borderRadius: 12, marginBottom: 16 }}
+              defaultSource={{ uri: `https://ui-avatars.com/api/?name=${selectedItemToView?.name?.charAt(0)}&background=1E7B44&color=fff&size=150` }}
+              resizeMode="contain"
+            />
+            <Text style={typography.h3}>Rs. {selectedItemToView?.price}</Text>
+            <Text style={[typography.body1, { marginVertical: 12 }]}>{selectedItemToView?.description || 'No description available.'}</Text>
+
+            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
+              <View style={{ backgroundColor: colors.surface, padding: 8, borderRadius: 8, flex: 1, alignItems: 'center' }}>
+                <Clock color={colors.subtext} size={20} style={{ marginBottom: 4 }} />
+                <Text style={typography.caption}>{selectedItemToView?.preparationTime || 15} mins</Text>
+              </View>
+              <View style={{ backgroundColor: colors.surface, padding: 8, borderRadius: 8, flex: 1, alignItems: 'center' }}>
+                <Utensils color={colors.subtext} size={20} style={{ marginBottom: 4 }} />
+                <Text style={typography.caption}>{selectedItemToView?.dietaryTags || 'None'}</Text>
+              </View>
+            </View>
+
+            <Button
+              title={selectedItemToView?.isAvailable === false ? "Out of Stock" : "Add to Order"}
+              onPress={() => { addToCart(selectedItemToView); setSelectedItemToView(null); }}
+              disabled={selectedItemToView?.isAvailable === false}
+            />
           </View>
         </View>
       </Modal>
@@ -579,78 +579,78 @@ export const MenuScreen = ({ navigation, route }: any) => {
 
       {/* Animated Success Modal */}
       <Modal visible={successModalVisible} transparent animationType="fade">
-         <AnimatedSuccessModal 
-            visible={successModalVisible} 
-            orderData={placedOrderData}
-            onClose={() => setSuccessModalVisible(false)}
-            onViewOrder={() => { setSuccessModalVisible(false); setViewOrderVisible(true); }}
-         />
+        <AnimatedSuccessModal
+          visible={successModalVisible}
+          orderData={placedOrderData}
+          onClose={() => setSuccessModalVisible(false)}
+          onViewOrder={() => { setSuccessModalVisible(false); setViewOrderVisible(true); }}
+        />
       </Modal>
 
       {/* Detailed Order Receipt Modal */}
       <Modal visible={viewOrderVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, isTablet && { width: '50%', alignSelf: 'center', maxHeight: '85%' }]}>
-             <View style={styles.modalHeader}>
-               <Text style={typography.h2}>Order #{placedOrderData?._id?.slice(-5).toUpperCase()}</Text>
-               <TouchableOpacity onPress={() => setViewOrderVisible(false)}><X color={colors.text} size={24} /></TouchableOpacity>
-             </View>
-             <Text style={typography.h4}>{placedOrderData?.orderType}: {placedOrderData?.roomNo || 'N/A'}</Text>
-             
-             <View style={styles.divider} />
-             <Text style={typography.h4}>Items:</Text>
-             <ScrollView style={{ maxHeight: 200, marginVertical: 12 }} showsVerticalScrollIndicator={false}>
-                {placedOrderData?.items?.map((item: any, idx: number) => (
-                   <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Text style={typography.body1}>{item.quantity}x {item.name}</Text>
-                      <Text style={typography.body1}>Rs. {item.price}</Text>
-                   </View>
-                ))}
-             </ScrollView>
+            <View style={styles.modalHeader}>
+              <Text style={typography.h2}>Order #{placedOrderData?._id?.slice(-5).toUpperCase()}</Text>
+              <TouchableOpacity onPress={() => setViewOrderVisible(false)}><X color={colors.text} size={24} /></TouchableOpacity>
+            </View>
+            <Text style={typography.h4}>{placedOrderData?.orderType}: {placedOrderData?.roomNo || 'N/A'}</Text>
 
-             <View style={styles.divider} />
-             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                <Text style={typography.body2}>Subtotal</Text>
-                <Text style={typography.body2}>Rs. {placedOrderData?.bills?.total}</Text>
-             </View>
-             {placedOrderData?.bills?.tax > 0 && (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                   <Text style={typography.body2}>Tax</Text>
-                   <Text style={typography.body2}>Rs. {placedOrderData?.bills?.tax}</Text>
+            <View style={styles.divider} />
+            <Text style={typography.h4}>Items:</Text>
+            <ScrollView style={{ maxHeight: 200, marginVertical: 12 }} showsVerticalScrollIndicator={false}>
+              {placedOrderData?.items?.map((item: any, idx: number) => (
+                <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <Text style={typography.body1}>{item.quantity}x {item.name}</Text>
+                  <Text style={typography.body1}>Rs. {item.price}</Text>
                 </View>
-             )}
-             {placedOrderData?.discounts?.length > 0 && (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                   <Text style={[typography.body2, { color: colors.success }]}>Discount</Text>
-                   <Text style={[typography.body2, { color: colors.success }]}>-Rs. {placedOrderData?.discounts[0]?.amount}</Text>
-                </View>
-             )}
-             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
-                <Text style={typography.h3}>Grand Total</Text>
-                <Text style={[typography.h3, { color: colors.primary }]}>Rs. {placedOrderData?.bills?.totalWithTax}</Text>
-             </View>
+              ))}
+            </ScrollView>
 
-             <View style={styles.divider} />
-             <Text style={typography.h4}>Status: <Text style={{ color: colors.warning }}>{placedOrderData?.orderStatus}</Text></Text>
+            <View style={styles.divider} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={typography.body2}>Subtotal</Text>
+              <Text style={typography.body2}>Rs. {placedOrderData?.bills?.total}</Text>
+            </View>
+            {placedOrderData?.bills?.tax > 0 && (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={typography.body2}>Tax</Text>
+                <Text style={typography.body2}>Rs. {placedOrderData?.bills?.tax}</Text>
+              </View>
+            )}
+            {placedOrderData?.discounts?.length > 0 && (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={[typography.body2, { color: colors.success }]}>Discount</Text>
+                <Text style={[typography.body2, { color: colors.success }]}>-Rs. {placedOrderData?.discounts[0]?.amount}</Text>
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
+              <Text style={typography.h3}>Grand Total</Text>
+              <Text style={[typography.h3, { color: colors.primary }]}>Rs. {placedOrderData?.bills?.totalWithTax}</Text>
+            </View>
+
+            <View style={styles.divider} />
+            <Text style={typography.h4}>Status: <Text style={{ color: colors.warning }}>{placedOrderData?.orderStatus}</Text></Text>
 
 
-             <View style={styles.divider} />
-             
-             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <Button title="Cancel Order" style={{ flex: 1, backgroundColor: colors.error }} onPress={() => setViewOrderVisible(false)} />
-                <Button title="Print Receipt" style={{ flex: 1, backgroundColor: colors.subtext }} onPress={() => setViewOrderVisible(false)} />
-                <Button title="Payment" style={{ flex: 1, backgroundColor: colors.success }} onPress={() => { setViewOrderVisible(false); setPaymentModalVisible(true); }} />
-             </View>
+            <View style={styles.divider} />
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Button title="Cancel Order" style={{ flex: 1, backgroundColor: colors.error }} onPress={() => setViewOrderVisible(false)} />
+              <Button title="Print Receipt" style={{ flex: 1, backgroundColor: colors.subtext }} onPress={() => setViewOrderVisible(false)} />
+              <Button title="Payment" style={{ flex: 1, backgroundColor: colors.success }} onPress={() => { setViewOrderVisible(false); setPaymentModalVisible(true); }} />
+            </View>
           </View>
         </View>
       </Modal>
 
       {placedOrderData && (
-        <CheckoutModal 
-          visible={paymentModalVisible} 
-          onClose={() => setPaymentModalVisible(false)} 
-          onSuccess={handlePaymentSuccess} 
-          totalAmount={placedOrderData.bills?.totalWithTax || 0} 
+        <CheckoutModal
+          visible={paymentModalVisible}
+          onClose={() => setPaymentModalVisible(false)}
+          onSuccess={handlePaymentSuccess}
+          totalAmount={placedOrderData.bills?.totalWithTax || 0}
         />
       )}
 
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
   specialText: { color: colors.white, fontSize: 10, fontWeight: 'bold' },
   discountText: { ...typography.caption, color: colors.success, fontWeight: 'bold', textDecorationLine: 'line-through' },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
-  
+
   // Success Modal Specific Styles
   successCard: { backgroundColor: colors.surface, borderRadius: 24, padding: 24, width: '90%', maxWidth: 400, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 20, elevation: 10 },
   successIconWrapper: { alignItems: 'center', justifyContent: 'center', marginBottom: 16, marginTop: 12, width: 100, height: 100 },

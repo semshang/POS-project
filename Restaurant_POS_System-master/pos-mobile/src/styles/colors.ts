@@ -30,6 +30,7 @@ export const colors = {
   background: '#FFFFFF',
   surface: '#FFFFFF',
   card: '#FFFFFF',
+  creamBg: '#FAF7F2',
 
   // Typography / Text
   text: '#1F2937',

@@ -249,8 +249,8 @@ export const OrdersScreen = ({ route }: any) => {
             <Text style={styles.infoText}>
                {item.orderType === 'Take Away' ? 'Take Away' 
                : item.orderType === 'Delivery' ? 'Delivery' 
-               : item.orderType === 'Room Service' ? `Room: ${item.room?.roomNo || item.roomNumber || 'Deleted'}` 
-               : `Room: ${item.room?.roomNo || item.roomNumber || 'Deleted'}`}
+               : item.orderType === 'Room Service' ? `Room: ${item.roomNumber || item.room?.roomNo || 'Deleted'}` 
+               : `Room: ${item.roomNumber || item.room?.roomNo || 'Deleted'}`}
                {` • ${item.customerDetails?.name || 'Guest'}`}
             </Text>
           </View>
@@ -279,8 +279,8 @@ export const OrdersScreen = ({ route }: any) => {
     const grandTotal = selectedOrder.bills?.totalWithTax || 0;
     const tableDisplay = selectedOrder.orderType === 'Take Away' ? 'Take Away' 
                        : selectedOrder.orderType === 'Delivery' ? 'Delivery' 
-                       : selectedOrder.orderType === 'Room Service' ? `Room: ${selectedOrder.room?.roomNo || selectedOrder.roomNumber || 'Deleted'}`
-                       : `Room: ${selectedOrder.room?.roomNo || selectedOrder.roomNumber || 'Deleted'}`;
+                       : selectedOrder.orderType === 'Room Service' ? `Room: ${selectedOrder.roomNumber || selectedOrder.room?.roomNo || 'Deleted'}`
+                       : `Room: ${selectedOrder.roomNumber || selectedOrder.room?.roomNo || 'Deleted'}`;
 
     return (
       <View style={[isTablet ? { flex: 1, backgroundColor: '#FFFFFF' } : styles.modalContent]}>

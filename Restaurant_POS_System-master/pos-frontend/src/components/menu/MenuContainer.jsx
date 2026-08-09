@@ -60,7 +60,7 @@ const MenuContainer = () => {
     setItemCount(0);
   };
 
-  const BASE_URL = "http://localhost:8000";
+  const BASE_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
 
   return (
     <div className="flex flex-col h-full bg-gray-50/50 p-4">

@@ -5,8 +5,8 @@ import { getOrders } from "../https/index";
 import { enqueueSnackbar } from "notistack";
 import { useNavigate } from "react-router-dom";
 import { Clock, User, ChevronRight, AlertTriangle } from "lucide-react";
-import Card from "../shared/Card";
-import Button from "../shared/Button";
+import Card from "../components/shared/Card";
+import Button from "../components/shared/Button";
 
 const Orders = () => {
   const navigate = useNavigate();
@@ -92,7 +92,7 @@ const Orders = () => {
             <span className="truncate max-w-[150px]">
               {item.orderType === 'Take Away' ? 'Take Away' 
                : item.orderType === 'Delivery' ? 'Delivery' 
-               : item.orderType === 'Room Service' ? `Room: ${item.room?.roomNo || item.roomNumber || 'Deleted'}` 
+               : item.orderType === 'Room Service' ? `Room: ${item.roomNumber || item.room?.roomNo || 'Deleted'}` 
                : `Table: ${item.tableNumber || item.table?.tableNo || 'Walk-in'}`}
                {` • ${item.customerDetails?.name || 'Guest'}`}
             </span>

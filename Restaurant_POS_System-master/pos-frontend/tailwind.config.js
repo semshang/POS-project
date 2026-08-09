@@ -36,6 +36,7 @@ export default {
         background: '#FFFFFF',
         surface: '#FFFFFF',
         card: '#FFFFFF',
+        creamBg: '#FAF7F2',
 
         text: '#1F2937',
         subtext: '#6B7280',

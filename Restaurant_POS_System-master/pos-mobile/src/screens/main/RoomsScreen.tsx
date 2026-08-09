@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Menu, Plus, Trash2, Edit3, X, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react-native';
+import { ArrowLeft, Menu, Plus, Trash2, Edit3, X, CheckCircle2, AlertCircle, Sparkles, Utensils, CreditCard } from 'lucide-react-native';
 import { typography } from "../../styles/typography";
 import { colors } from "../../styles/colors";
 import { Card } from '../../components/Card';
@@ -25,11 +25,11 @@ export const RoomsScreen = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
   const [selectedRoom, setSelectedRoom] = useState<any>(null);
-  
+
   const [checkoutVisible, setCheckoutVisible] = useState(false);
   const [roomModalVisible, setRoomModalVisible] = useState(false);
   const [checkInModalVisible, setCheckInModalVisible] = useState(false);
-  
+
   const [editingRoom, setEditingRoom] = useState<any>(null);
   const [roomNo, setRoomNo] = useState('');
   const [roomName, setRoomName] = useState('');
@@ -40,7 +40,8 @@ export const RoomsScreen = ({ navigation }: any) => {
   const [description, setDescription] = useState('');
   const [roomServices, setRoomServices] = useState('');
   const [isActive, setIsActive] = useState(true);
-  
+  const [roomStatus, setRoomStatus] = useState('Available');
+
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [citizenshipNo, setCitizenshipNo] = useState('');
@@ -69,13 +70,13 @@ export const RoomsScreen = ({ navigation }: any) => {
         apiClient.get('/reservation'),
         apiClient.get('/order')
       ]);
-      
+
       if (roomsRes.data?.data) {
-          setRooms(roomsRes.data.data);
-          if (selectedRoom) {
-              const updatedSelected = roomsRes.data.data.find((r: any) => r._id === selectedRoom._id);
-              if (updatedSelected) setSelectedRoom(updatedSelected);
-          }
+        setRooms(roomsRes.data.data);
+        if (selectedRoom) {
+          const updatedSelected = roomsRes.data.data.find((r: any) => r._id === selectedRoom._id);
+          if (updatedSelected) setSelectedRoom(updatedSelected);
+        }
       }
       if (resRes.data?.data) setReservations(resRes.data.data);
       if (ordersRes.data?.data) setOrders(ordersRes.data.data);
@@ -98,6 +99,7 @@ export const RoomsScreen = ({ navigation }: any) => {
       setDescription(room.description || '');
       setRoomServices(room.roomServices?.join(', ') || '');
       setIsActive(room.isActive);
+      setRoomStatus(room.status || 'Available');
     } else {
       setEditingRoom(null);
       setRoomNo('');
@@ -109,6 +111,7 @@ export const RoomsScreen = ({ navigation }: any) => {
       setDescription('');
       setRoomServices('');
       setIsActive(true);
+      setRoomStatus('Available');
     }
     setRoomModalVisible(true);
   };
@@ -122,17 +125,18 @@ export const RoomsScreen = ({ navigation }: any) => {
 
     try {
       const payload = {
-        roomNo: roomNo.trim(), 
+        roomNo: roomNo.trim(),
         roomName: roomName.trim(),
-        type: roomType.trim(), 
+        type: roomType.trim(),
         bed,
         pricePerNight: price,
         capacity: cap,
-        description, 
+        description,
         roomServices: roomServices.split(',').map(s => s.trim()).filter(s => s),
-        isActive
+        isActive,
+        status: roomStatus
       };
-      
+
       if (editingRoom) {
         await apiClient.put(`/room/${editingRoom._id}`, payload);
       } else {
@@ -149,28 +153,30 @@ export const RoomsScreen = ({ navigation }: any) => {
   const deleteRoom = (id: string) => {
     Alert.alert('Delete', 'Are you sure?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        try {
-          await apiClient.delete(`/room/${id}`);
-          setSelectedRoom(null);
-          await fetchData();
-          StatusModal.showSuccess('Room deleted successfully');
-        } catch (e) {
-          StatusModal.showError('Failed to delete room');
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
+          try {
+            await apiClient.delete(`/room/${id}`);
+            setSelectedRoom(null);
+            await fetchData();
+            StatusModal.showSuccess('Room deleted successfully');
+          } catch (e) {
+            StatusModal.showError('Failed to delete room');
+          }
         }
-      }}
+      }
     ]);
   };
 
   const handleCheckIn = async () => {
     if (!selectedRoom) return;
     if (!guestName || !guestPhone || !checkInNights) return Alert.alert('Error', 'Please fill all required fields');
-    
+
     try {
       const checkInDate = new Date();
       const checkOutDate = new Date();
       checkOutDate.setDate(checkOutDate.getDate() + Number(checkInNights));
-      
+
       const payload = {
         guestDetails: {
           name: guestName,
@@ -189,12 +195,12 @@ export const RoomsScreen = ({ navigation }: any) => {
           outstanding: selectedRoom.pricePerNight * Number(checkInNights)
         }
       };
-      
+
       console.log("=== CHECK-IN PAYLOAD ===", JSON.stringify(payload, null, 2));
       const response = await apiClient.post('/reservation', payload);
       console.log("=== CHECK-IN RESPONSE STATUS ===", response.status);
       console.log("=== CHECK-IN RESPONSE BODY ===", JSON.stringify(response.data, null, 2));
-      
+
       Alert.alert('Success', 'Guest Checked In!');
       setCheckInModalVisible(false);
       fetchData();
@@ -217,15 +223,16 @@ export const RoomsScreen = ({ navigation }: any) => {
   const handleCheckout = async (payments: { method: string; amount: number }[]) => {
     const activeRes = reservations.find(r => r.room?._id === selectedRoom?._id && (r.status === 'Checked-in' || r.status === 'Confirmed'));
     if (!activeRes) return Alert.alert('Error', 'No active reservation found to checkout.');
-    
+
     try {
       await apiClient.put(`/reservation/${activeRes._id}`, {
         status: 'Checked-out',
         payments: payments,
         financials: { ...activeRes.financials, outstanding: 0 }
       });
+      await apiClient.put(`/room/${selectedRoom._id}`, { status: 'Cleaning Required' });
       setCheckoutVisible(false);
-      Alert.alert('Success', 'Checkout completed successfully');
+      Alert.alert('Success', 'Checkout completed successfully. Room marked as Cleaning Required.');
       setSelectedRoom(null);
       fetchData();
     } catch (error) {
@@ -261,55 +268,14 @@ export const RoomsScreen = ({ navigation }: any) => {
   const renderRoom = ({ item }: any) => {
     const isSelected = selectedRoom?._id === item._id;
     const { bg, text } = getStatusStyles(item.status);
-    
-    const activeRoomOrders = orders.filter(o => o.room?._id === item._id && (o.orderStatus !== 'Completed' || o.paymentMethod === 'Room Bill'));
-    
-    let orderStatusBadge = null;
-    let badgeColor = colors.surface;
-    let badgeTextColor = colors.text;
 
-    if (activeRoomOrders.length > 0) {
-      if (activeRoomOrders.some(o => o.orderStatus === 'Ready')) {
-        orderStatusBadge = 'READY';
-        badgeColor = colors.success;
-        badgeTextColor = colors.white;
-      } else if (activeRoomOrders.some(o => o.orderStatus === 'In Progress')) {
-        orderStatusBadge = 'COOKING';
-        badgeColor = colors.warning;
-        badgeTextColor = colors.white;
-      } else if (activeRoomOrders.some(o => o.orderStatus === 'New')) {
-        orderStatusBadge = 'NEW ORDER';
-        badgeColor = colors.primary;
-        badgeTextColor = colors.white;
-      } else if (activeRoomOrders.some(o => o.orderStatus === 'Served')) {
-        orderStatusBadge = 'SERVED';
-        badgeColor = colors.info;
-        badgeTextColor = colors.white;
-      } else {
-        orderStatusBadge = 'BILL PENDING';
-        badgeColor = colors.error;
-        badgeTextColor = colors.white;
-      }
-    }
-    
     return (
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[styles.roomCard, { backgroundColor: bg }, isSelected && styles.roomCardSelected, !item.isActive && { opacity: 0.6 }]}
         onPress={() => setSelectedRoom(item)}
       >
-        {orderStatusBadge && (
-           <View style={{ position: 'absolute', top: -8, right: -8, backgroundColor: badgeColor, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, zIndex: 10, shadowColor: '#000', shadowOffset: {width:0, height:2}, shadowOpacity: 0.2, shadowRadius: 4, elevation: 4, borderWidth: 1, borderColor: '#fff' }}>
-             <Text style={{ fontSize: 9, color: badgeTextColor, fontWeight: 'bold' }}>{orderStatusBadge}</Text>
-           </View>
-        )}
         <Text style={[styles.roomNo, { color: text }]}>{item.roomNo}</Text>
         <Text style={[styles.roomSeats, { color: text }]}>{item.type}</Text>
-        
-        {item.status !== 'Available' && (
-           <View style={{ backgroundColor: 'rgba(0,0,0,0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, marginTop: 4 }}>
-             <Text style={{ fontSize: 10, color: text, fontWeight: 'bold' }}>{item.status}</Text>
-           </View>
-        )}
       </TouchableOpacity>
     );
   };
@@ -318,82 +284,92 @@ export const RoomsScreen = ({ navigation }: any) => {
   const roomOrders = selectedRoom ? orders.filter(o => o.room?._id === selectedRoom._id && (o.orderStatus !== 'Completed' || o.paymentMethod === 'Room Bill')) : [];
 
   const renderRoomDetails = () => (
-    <Card style={[styles.selectedSection, isTablet && { flex: 1, margin: 0, elevation: 0, borderRadius: 0 }]}>
+    <Card style={[styles.selectedSection, isTablet && { flex: 1, margin: 0, elevation: 0, borderRadius: 0 }, { padding: 24, borderRadius: 24, backgroundColor: colors.creamBg || '#F4EFE6', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 10 }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-         <Text style={typography.body2}>Status: <Text style={{ fontWeight: 'bold', color: getStatusStyles(selectedRoom.status).text }}>{selectedRoom.status}</Text></Text>
-         {['Owner', 'Admin', 'Outlet Manager'].includes(user?.roleName || '') && (
-           <View style={{ flexDirection: 'row', gap: 12 }}>
-             <TouchableOpacity onPress={() => openRoomModal(selectedRoom)}><Edit3 size={18} color={colors.primary} /></TouchableOpacity>
-             <TouchableOpacity onPress={() => deleteRoom(selectedRoom._id)}><Trash2 size={18} color={colors.error} /></TouchableOpacity>
-           </View>
-         )}
+        <Text style={typography.body2}>Status: <Text style={{ fontWeight: 'bold', color: getStatusStyles(selectedRoom.status).text }}>{selectedRoom.status}</Text></Text>
+        <TouchableOpacity onPress={() => setSelectedRoom(null)} style={{ backgroundColor: colors.background, padding: 8, borderRadius: 20 }}>
+          <X size={18} color={colors.text} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.selectedRow}>
         <View>
-          <Text style={typography.h2}>Room {selectedRoom.roomNo}</Text>
-          <Text style={typography.body2}>{selectedRoom.type} • {selectedRoom.capacity} Guests</Text>
-          <Text style={typography.caption}>Rs. {selectedRoom.pricePerNight} / night</Text>
+          <Text style={[typography.h1, { marginBottom: 4 }]}>Room {selectedRoom.roomNo}</Text>
+          <Text style={[typography.body1, { color: colors.subtext, marginBottom: 2 }]}>{selectedRoom.type} • {selectedRoom.capacity} Guests</Text>
+          <Text style={[typography.body2, { color: colors.subtext }]}>Rs. {selectedRoom.pricePerNight} / night</Text>
         </View>
       </View>
 
-      <Text style={[typography.caption, { marginTop: 4, marginBottom: 8, color: colors.subtext }]}>Change Status:</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, flexGrow: 0, minHeight: 40, maxHeight: 40 }}>
-        {['Available', 'Occupied', 'Cleaning Required', 'Under Maintenance'].filter(s => s !== selectedRoom.status).map(status => (
-          <TouchableOpacity 
-            key={status} 
+      <Text style={[typography.body2, { marginTop: 12, marginBottom: 8, color: colors.primary }]}>Change Status:</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16, flexGrow: 0, minHeight: 40, maxHeight: 40 }}>
+        {['Available', 'Occupied', 'Reserved', 'Cleaning Required', 'Under Maintenance'].filter(s => s !== selectedRoom.status).map(status => (
+          <TouchableOpacity
+            key={status}
             style={[styles.statusBtn, { backgroundColor: getStatusStyles(status).bg }]}
             onPress={() => updateRoomStatus(status)}
           >
-            <Text style={{ color: getStatusStyles(status).text, fontSize: 12, fontWeight: 'bold' }}>{status}</Text>
+            <Text style={{ color: getStatusStyles(status).text, fontSize: 13, fontWeight: '600' }}>{status}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
       {/* Active Reservation Details */}
       {activeReservation && (
-        <View style={{ backgroundColor: colors.background, padding: 12, borderRadius: 8, marginBottom: 12 }}>
-          <Text style={[typography.h4, { marginBottom: 8 }]}>Guest: {activeReservation.guestDetails.name}</Text>
-          <Text style={typography.caption}>Phone: {activeReservation.guestDetails.phone}</Text>
-          <Text style={typography.caption}>Check-In: {new Date(activeReservation.checkInDate).toLocaleDateString()}</Text>
-          
+        <View style={{ marginTop: 8, paddingTop: 20, borderTopWidth: 1, borderColor: '#EBE5D9' }}>
+          <Text style={[typography.h3, { marginBottom: 12, color: colors.primaryText }]}>Guest: {activeReservation.guestDetails.name}</Text>
+          <Text style={[typography.body1, { color: colors.subtext, marginBottom: 4 }]}>Phone: {activeReservation.guestDetails.phone}</Text>
+          <Text style={[typography.body1, { color: colors.subtext, marginBottom: 16 }]}>Check-In: {new Date(activeReservation.checkInDate).toLocaleDateString()}</Text>
+
           {/* Room Orders List */}
           {roomOrders.length > 0 && (
-              <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
-                  <Text style={typography.caption}>Room Service & Food:</Text>
-                  {roomOrders.map((o: any, idx: number) => (
-                      <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                          <Text style={typography.caption}>{o.items.length} Items ({o.orderStatus})</Text>
-                          <Text style={typography.caption}>Rs. {o.bills?.totalWithTax?.toFixed(2)}</Text>
-                      </View>
-                  ))}
-              </View>
+            <View style={{ marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderColor: '#EBE5D9' }}>
+              <Text style={[typography.body1, { color: colors.subtext, marginBottom: 8 }]}>Room Service & Food:</Text>
+              {roomOrders.map((o: any, idx: number) => (
+                <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <Text style={[typography.body1, { color: colors.subtext }]}>{o.items.length} {o.items.length === 1 ? 'Item' : 'Items'} ({o.orderStatus})</Text>
+                  <Text style={[typography.body1, { color: colors.subtext }]}>Rs. {o.bills?.totalWithTax?.toFixed(2)}</Text>
+                </View>
+              ))}
+            </View>
           )}
 
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
-            <Text style={typography.h4}>Outstanding:</Text>
-            <Text style={[typography.h4, { color: colors.primary }]}>Rs. {activeReservation.financials.outstanding?.toFixed(2)}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderColor: '#EBE5D9', marginBottom: 8 }}>
+            <Text style={typography.h3}>Outstanding:</Text>
+            <Text style={[typography.h3, { color: colors.primary }]}>Rs. {activeReservation.financials.outstanding?.toFixed(2)}</Text>
           </View>
         </View>
       )}
 
       {selectedRoom.status === 'Available' ? (
-         <Button title="Check In Guest" style={styles.actionBtn} onPress={() => {
-            setGuestName('');
-            setGuestPhone('');
-            setCitizenshipNo('');
-            setPassportNo('');
-            setCheckInNights('1');
-            setCheckInModalVisible(true);
-         }} />
+        <Button title="Check In Guest" style={[styles.actionBtn, { borderRadius: 16, marginTop: 16 }]} onPress={() => {
+          setGuestName('');
+          setGuestPhone('');
+          setCitizenshipNo('');
+          setPassportNo('');
+          setCheckInNights('1');
+          setCheckInModalVisible(true);
+        }} />
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-           {activeReservation && (
-               <>
-                   <Button title="Order Food / Service" style={[{ flex: 1, minWidth: '45%', backgroundColor: colors.primary }]} onPress={() => navigation.navigate('Menu', { roomId: selectedRoom._id, roomNo: selectedRoom.roomNo, guestName: activeReservation.guestDetails.name })} />
-                   <Button title="Checkout & Pay" style={[{ flex: 1, minWidth: '45%', backgroundColor: colors.success }]} onPress={() => setCheckoutVisible(true)} />
-               </>
-           )}
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
+          {activeReservation && (
+            <>
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 12, padding: 8, alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => navigation.navigate('Menu', { roomId: selectedRoom._id, roomNo: selectedRoom.roomNo, guestName: activeReservation.guestDetails.name })}
+              >
+                <Utensils size={20} color={colors.white} />
+                <Text style={[typography.body2, { color: colors.white, textAlign: 'center', fontWeight: 'bold', marginTop: 2 }]}>Order Food</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: colors.success, borderRadius: 12, padding: 8, alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => setCheckoutVisible(true)}
+              >
+                <CreditCard size={20} color={colors.white} />
+                <Text style={[typography.body2, { color: colors.white, textAlign: 'center', fontWeight: 'bold', marginTop: 2 }]}>Checkout</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       )}
     </Card>
@@ -466,9 +442,9 @@ export const RoomsScreen = ({ navigation }: any) => {
           <View style={{ flex: 1, borderLeftWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
             <SafeAreaView edges={['top']} style={{ flex: 1 }}>
               {selectedRoom ? renderRoomDetails() : (
-                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                    <Text style={{ ...typography.h3, color: colors.subtext }}>Select a room</Text>
-                 </View>
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                  <Text style={{ ...typography.h3, color: colors.subtext }}>Select a room</Text>
+                </View>
               )}
             </SafeAreaView>
           </View>
@@ -480,29 +456,43 @@ export const RoomsScreen = ({ navigation }: any) => {
       {/* Add / Edit Room Modal */}
       <Modal visible={roomModalVisible} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: '#F4EFE6' }]}>
             <View style={styles.modalHeader}>
               <Text style={typography.h2}>{editingRoom ? 'Edit Room' : 'Add Room'}</Text>
               <TouchableOpacity onPress={() => setRoomModalVisible(false)}><X size={24} color={colors.text} /></TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                <Input label="Room Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. 101 or VIP-1" />
-                <Input label="Room Name (Optional)" value={roomName} onChangeText={setRoomName} placeholder="e.g. Ocean View Suite" />
-                <Input label="Room Type" value={roomType} onChangeText={setRoomType} placeholder="e.g. Deluxe Room" />
-                <Input label="Bed Type" value={bed} onChangeText={setBed} placeholder="e.g. King, Twin" />
-                <Input label="Price Per Night" value={pricePerNight} onChangeText={setPricePerNight} keyboardType="numeric" placeholder="e.g. 5000" />
-                <Input label="Max Guests" value={capacity} onChangeText={setCapacity} keyboardType="numeric" placeholder="e.g. 2" />
-                <Input label="Description (Optional)" value={description} onChangeText={setDescription} placeholder="e.g. Sea view" />
-                <Input label="Room Services (Comma Separated)" value={roomServices} onChangeText={setRoomServices} placeholder="e.g. Wifi, Breakfast, Spa" />
+              <Input label="Room Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. 101 or VIP-1" style={{ backgroundColor: colors.white }} />
+              <Input label="Room Type" value={roomType} onChangeText={setRoomType} placeholder="e.g. Deluxe Room" style={{ backgroundColor: colors.white }} />
+              <Input label="Bed Type" value={bed} onChangeText={setBed} placeholder="e.g. King, Twin" style={{ backgroundColor: colors.white }} />
+              <Input label="Price Per Night" value={pricePerNight} onChangeText={setPricePerNight} keyboardType="numeric" placeholder="e.g. 5000" style={{ backgroundColor: colors.white }} />
+              <Input label="Max Guests" value={capacity} onChangeText={setCapacity} keyboardType="numeric" placeholder="e.g. 2" style={{ backgroundColor: colors.white }} />
+              <Input label="Description (Optional)" value={description} onChangeText={setDescription} placeholder="e.g. Sea view" style={{ backgroundColor: colors.white }} />
+              <Input label="Room Services (Comma Separated)" value={roomServices} onChangeText={setRoomServices} placeholder="e.g. Wifi, Breakfast, Spa" style={{ backgroundColor: colors.white }} />
 
-                <View style={styles.toggleRow}>
-                  <Text style={typography.body1}>Room Status</Text>
-                  <TouchableOpacity style={[styles.toggleBtn, isActive && styles.toggleBtnActive]} onPress={() => setIsActive(!isActive)}>
-                    <Text style={[styles.toggleBtnText, isActive && styles.toggleBtnTextActive]}>{isActive ? 'ACTIVE' : 'INACTIVE'}</Text>
-                  </TouchableOpacity>
-                </View>
+              <View style={{ marginTop: 16 }}>
+                <Text style={[typography.body1, { marginBottom: 8 }]}>Occupancy Status</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+                  {['Available', 'Occupied', 'Reserved', 'Cleaning Required', 'Under Maintenance'].map(s => (
+                    <TouchableOpacity
+                      key={s}
+                      style={[styles.statusBtn, roomStatus === s ? { borderWidth: 2, borderColor: colors.primary } : { borderWidth: 0 }, { backgroundColor: getStatusStyles(s).bg, marginRight: 8 }]}
+                      onPress={() => setRoomStatus(s)}
+                    >
+                      <Text style={{ color: getStatusStyles(s).text, fontSize: 13, fontWeight: '600' }}>{s}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
 
-                <Button title="Save Room" onPress={saveRoom} style={{ marginTop: 24, marginBottom: 20 }} />
+              <View style={[styles.toggleRow, { backgroundColor: colors.white }]}>
+                <Text style={typography.body1}>Room Status</Text>
+                <TouchableOpacity style={[styles.toggleBtn, isActive && styles.toggleBtnActive]} onPress={() => setIsActive(!isActive)}>
+                  <Text style={[styles.toggleBtnText, isActive && styles.toggleBtnTextActive]}>{isActive ? 'ACTIVE' : 'INACTIVE'}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Button title="Save Room" onPress={saveRoom} style={{ marginTop: 24, marginBottom: 20 }} />
             </ScrollView>
           </View>
         </View>
@@ -517,20 +507,20 @@ export const RoomsScreen = ({ navigation }: any) => {
               <TouchableOpacity onPress={() => setCheckInModalVisible(false)}><X size={24} color={colors.text} /></TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                <Input label="Guest Name" value={guestName} onChangeText={setGuestName} placeholder="e.g. John Doe" />
-                <Input label="Phone Number" value={guestPhone} onChangeText={setGuestPhone} keyboardType="phone-pad" placeholder="e.g. 9800000000" />
-                <Input label="Citizenship No (Optional)" value={citizenshipNo} onChangeText={setCitizenshipNo} placeholder="e.g. 123-456" />
-                <Input label="Passport No (Optional)" value={passportNo} onChangeText={setPassportNo} placeholder="e.g. A1234567" />
-                <Input label="Number of Nights" value={checkInNights} onChangeText={setCheckInNights} keyboardType="numeric" placeholder="e.g. 1" />
+              <Input label="Guest Name" value={guestName} onChangeText={setGuestName} placeholder="e.g. John Doe" />
+              <Input label="Phone Number" value={guestPhone} onChangeText={setGuestPhone} keyboardType="phone-pad" placeholder="e.g. 9800000000" />
+              <Input label="Citizenship No (Optional)" value={citizenshipNo} onChangeText={setCitizenshipNo} placeholder="e.g. 123-456" />
+              <Input label="Passport No (Optional)" value={passportNo} onChangeText={setPassportNo} placeholder="e.g. A1234567" />
+              <Input label="Number of Nights" value={checkInNights} onChangeText={setCheckInNights} keyboardType="numeric" placeholder="e.g. 1" />
 
-                <Button title="Confirm Check In" onPress={handleCheckIn} style={{ marginTop: 24, marginBottom: 20 }} />
+              <Button title="Confirm Check In" onPress={handleCheckIn} style={{ marginTop: 24, marginBottom: 20 }} />
             </ScrollView>
           </View>
         </View>
       </Modal>
 
       {selectedRoom && activeReservation && (
-        <CheckoutModal 
+        <CheckoutModal
           visible={checkoutVisible}
           onClose={() => setCheckoutVisible(false)}
           onSuccess={handleCheckout}
@@ -630,11 +620,10 @@ const styles = StyleSheet.create({
   statusBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 12,
     marginRight: 8,
     marginBottom: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
+    borderWidth: 0,
     alignSelf: 'flex-start'
   },
   modalOverlay: {

@@ -6,7 +6,7 @@ import { axiosWrapper } from "../../https/axiosWrapper";
 import { enqueueSnackbar } from "notistack";
 import Modal from "../../components/shared/Modal";
 
-export const backendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+export const backendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
 const getImg = (path) => path ? `${backendUrl}${path}` : null;
 
 const ProductManagement = () => {

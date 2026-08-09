@@ -74,7 +74,7 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   return (
-    <Animated.View style={[{ transform: [{ scale: scaleAnim }] }, style]}>
+    <Animated.View style={[{ transform: [{ scale: scaleAnim }] }]}>
       <TouchableOpacity
         activeOpacity={0.8}
         onPressIn={handlePressIn}
@@ -84,6 +84,7 @@ export const Button: React.FC<ButtonProps> = ({
           { backgroundColor: getBackgroundColor() },
           getPadding(),
           getBorder(),
+          style,
         ]}
         disabled={disabled || loading}
         {...props}

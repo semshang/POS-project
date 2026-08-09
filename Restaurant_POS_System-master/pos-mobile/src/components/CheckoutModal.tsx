@@ -17,15 +17,13 @@ interface CheckoutModalProps {
 
 export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: CheckoutModalProps) => {
   const [methods, setMethods] = useState<any[]>([]);
-  const [paymentInputs, setPaymentInputs] = useState<{ [key: string]: string }>({});
-  const [activeQr, setActiveQr] = useState<string | null>(null);
+  const [selectedMethod, setSelectedMethod] = useState<string>('Cash');
 
   useEffect(() => {
     if (visible) {
       fetchMethods();
-      // Set Cash as default for the total amount
-      setPaymentInputs({ 'Cash': totalAmount.toString() });
-      setActiveQr(null);
+      // Set Cash as default
+      setSelectedMethod('Cash');
     }
   }, [visible, totalAmount]);
 
@@ -62,19 +60,11 @@ export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: Chec
     }
   };
 
-  const currentTotal = Object.values(paymentInputs).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-  const remaining = Math.max(0, totalAmount - currentTotal);
-  
   const handlePayment = () => {
-    if (currentTotal < totalAmount) {
-      return Alert.alert('Payment Incomplete', `Please enter the full amount. Short by Rs. ${(totalAmount - currentTotal).toFixed(2)}`);
+    if (!selectedMethod) {
+      return Alert.alert('Error', 'Please select a payment method.');
     }
-
-    const finalPayments = Object.entries(paymentInputs)
-      .map(([method, amount]) => ({ method, amount: parseFloat(amount) }))
-      .filter(p => p.amount > 0);
-
-    onSuccess(finalPayments);
+    onSuccess([{ method: selectedMethod, amount: totalAmount }]);
   };
 
   return (
@@ -91,44 +81,43 @@ export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: Chec
           <View style={styles.summaryBox}>
             <Text style={typography.h4}>Total Due</Text>
             <Text style={[typography.h1, { color: colors.primary }]}>Rs. {totalAmount.toFixed(2)}</Text>
-            <Text style={[typography.body2, { color: remaining > 0 ? colors.error : colors.success, marginTop: 4 }]}>
-              {remaining > 0 ? `Remaining: Rs. ${remaining.toFixed(2)}` : 'Fully allocated'}
-            </Text>
           </View>
 
           <ScrollView style={styles.methodsList} showsVerticalScrollIndicator={false}>
-            <Text style={[typography.h4, { marginBottom: 12 }]}>Split Payment (Enter Amounts)</Text>
+            <Text style={[typography.h4, { marginBottom: 12 }]}>Select Payment Method</Text>
             
-            {methods.map(method => (
-              <View key={method._id} style={styles.methodRow}>
-                <View style={styles.methodInfo}>
-                  <Text style={typography.body1}>{method.name}</Text>
-                  {method.qrImage && (
-                    <TouchableOpacity onPress={() => setActiveQr(method.qrImage)} style={styles.qrBtn}>
-                      <QrCode size={14} color={colors.primary} />
-                      <Text style={styles.qrBtnText}>Show QR</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-                <View style={{ width: '50%' }}>
-                  <Input 
-                    placeholder="0.00" 
-                    keyboardType="numeric" 
-                    value={paymentInputs[method.name] || ''}
-                    onChangeText={(val) => setPaymentInputs(prev => ({ ...prev, [method.name]: val }))}
-                    style={{ marginBottom: 0, textAlign: 'right' }}
-                  />
-                </View>
-              </View>
-            ))}
+            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
+              <TouchableOpacity 
+                style={[{ flex: 1, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }, selectedMethod === 'Cash' && { borderColor: colors.primary, backgroundColor: colors.creamBg || '#F4EFE6', borderWidth: 2 }]}
+                onPress={() => setSelectedMethod('Cash')}
+              >
+                <Text style={[typography.h3, selectedMethod === 'Cash' && { color: colors.primary }]}>Cash</Text>
+              </TouchableOpacity>
 
-            {activeQr && (
+              <TouchableOpacity 
+                style={[{ flex: 1, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }, selectedMethod === 'Online' && { borderColor: colors.primary, backgroundColor: colors.creamBg || '#F4EFE6', borderWidth: 2 }]}
+                onPress={() => setSelectedMethod('Online')}
+              >
+                <Text style={[typography.h3, selectedMethod === 'Online' && { color: colors.primary }]}>Online</Text>
+              </TouchableOpacity>
+            </View>
+
+            {selectedMethod === 'Online' && (
               <View style={styles.qrContainer}>
-                <Text style={[typography.body2, { marginBottom: 8, textAlign: 'center' }]}>Customer Scan to Pay</Text>
-                <Image 
-                  source={{ uri: activeQr.startsWith('http') ? activeQr : `${API_BASE_URL}${activeQr}` }} 
-                  style={{ width: 150, height: 150, borderRadius: 8 }}                 resizeMode="contain" 
-                />
+                <Text style={[typography.body2, { marginBottom: 12, textAlign: 'center' }]}>Customer Scan to Pay</Text>
+                {(() => {
+                  const onlineMethod = methods.find(m => m.qrImage);
+                  if (onlineMethod?.qrImage) {
+                    return (
+                      <Image 
+                        source={{ uri: onlineMethod.qrImage.startsWith('http') ? onlineMethod.qrImage : `${API_BASE_URL}${onlineMethod.qrImage}` }} 
+                        style={{ width: 180, height: 180, borderRadius: 12 }}                 
+                        resizeMode="contain" 
+                      />
+                    );
+                  }
+                  return <Text style={{ color: colors.subtext, marginTop: 12 }}>No QR code configured in system.</Text>;
+                })()}
               </View>
             )}
 
@@ -138,7 +127,7 @@ export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: Chec
           <Button 
             title="Payment Received" 
             onPress={handlePayment} 
-            disabled={currentTotal < totalAmount}
+            disabled={!selectedMethod}
             style={{ marginTop: 16 }}
           />
         </View>

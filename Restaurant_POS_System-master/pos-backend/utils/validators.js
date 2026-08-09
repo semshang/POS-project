@@ -52,6 +52,7 @@ const orderSchema = z.object({
     phone: z.string().min(5, { message: "Customer phone is required" }),
     guests: z.number().int().positive({ message: "Guest count must be at least 1" })
   }),
+  orderType: z.string().optional(),
   orderStatus: z.string().min(1, { message: "Order status is required" }),
   bills: z.object({
     total: z.number().nonnegative(),
@@ -63,14 +64,21 @@ const orderSchema = z.object({
     name: z.string().min(1, { message: "Item name is required" }),
     pricePerQuantity: z.number().positive(),
     quantity: z.number().int().positive(),
-    price: z.number().positive()
+    price: z.number().positive(),
+    specialRequest: z.string().optional()
   })).min(1, { message: "Order must contain at least one item" }),
+  room: objectIdSchema.optional(),
+  roomNumber: z.string().optional(),
   outlet: objectIdSchema.optional(), // Can be derived from user/request
   paymentMethod: z.string().optional(),
   paymentData: z.object({
     razorpay_order_id: z.string().optional(),
     razorpay_payment_id: z.string().optional()
-  }).optional()
+  }).optional(),
+  priority: z.boolean().optional(),
+  isDelayed: z.boolean().optional(),
+  orderDate: z.string().optional(),
+  notes: z.string().optional()
 });
 
 const categorySchema = z.object({

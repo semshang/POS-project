@@ -9,7 +9,7 @@ const PopularDishes = () => {
   });
 
   const popularDishes = menuItemsData?.data?.menuItems?.slice(0, 10) || [];
-  const BASE_URL = "http://localhost:8000";
+  const BASE_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
 
   return (
     <div className="mt-6 px-4 md:px-0 md:pr-6">

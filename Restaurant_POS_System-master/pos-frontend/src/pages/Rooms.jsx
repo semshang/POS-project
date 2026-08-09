@@ -72,7 +72,7 @@ const Rooms = () => {
     if (room) {
       setEditingRoom(room);
       setFormData({
-        roomNo: room.roomNo, type: room.type, bed: room.bed, capacity: room.capacity, 
+        roomNo: room.roomNo, type: room.type, bed: room.bed, capacity: room.capacity,
         pricePerNight: room.pricePerNight, status: room.status
       });
     } else {
@@ -94,8 +94,8 @@ const Rooms = () => {
 
   const filteredRooms = rooms.filter(room => {
     const matchesTab = activeTab === "all" || room?.status?.toLowerCase() === activeTab;
-    const matchesSearch = room?.roomNo?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          room?.type?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = room?.roomNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      room?.type?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesType = roomTypeFilter === "all" || room?.type?.toLowerCase() === roomTypeFilter.toLowerCase();
     return matchesTab && matchesSearch && matchesType;
   });
@@ -112,7 +112,7 @@ const Rooms = () => {
   ];
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className="h-full flex flex-col bg-gray-50 p-4 gap-4 overflow-hidden"
@@ -122,17 +122,17 @@ const Rooms = () => {
         <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search rooms..." 
+            <input
+              type="text"
+              placeholder="Search rooms..."
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#1E7B44] transition-all"
             />
           </div>
           <div className="relative w-full sm:w-48">
-            <select 
-              value={roomTypeFilter} 
+            <select
+              value={roomTypeFilter}
               onChange={(e) => { setRoomTypeFilter(e.target.value); setCurrentPage(1); }}
               className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#1E7B44] transition-all cursor-pointer"
             >
@@ -167,9 +167,9 @@ const Rooms = () => {
 
         <div className="flex-1 overflow-y-auto p-6">
           {isLoading ? (
-             <div className="flex justify-center items-center h-full"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+            <div className="flex justify-center items-center h-full"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
           ) : filteredRooms.length === 0 ? (
-             <div className="flex justify-center items-center h-full text-gray-500">No rooms found.</div>
+            <div className="flex justify-center items-center h-full text-gray-500">No rooms found.</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {currentRooms.map(room => (
@@ -208,7 +208,7 @@ const Rooms = () => {
             </div>
           )}
         </div>
-        
+
         {/* Pagination Controls */}
         {!isLoading && filteredRooms.length > 0 && (
           <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between bg-white">
@@ -216,14 +216,14 @@ const Rooms = () => {
               Showing {(currentPage - 1) * roomsPerPage + 1} to {Math.min(currentPage * roomsPerPage, filteredRooms.length)} of {filteredRooms.length} rooms
             </span>
             <div className="flex gap-2">
-              <button 
+              <button
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
                 className="px-3 py-1.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 Previous
               </button>
-              <button 
+              <button
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
                 className="px-3 py-1.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -246,23 +246,23 @@ const Rooms = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Room No</label>
-                    <input type="text" required value={formData.roomNo} onChange={e => setFormData({...formData, roomNo: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]" />
+                    <input type="text" required value={formData.roomNo} onChange={e => setFormData({ ...formData, roomNo: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]" />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Price / Night</label>
-                    <input type="number" required value={formData.pricePerNight} onChange={e => setFormData({...formData, pricePerNight: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]" />
+                    <input type="number" required value={formData.pricePerNight} onChange={e => setFormData({ ...formData, pricePerNight: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Type</label>
-                    <select value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]">
+                    <select value={formData.type} onChange={e => setFormData({ ...formData, type: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]">
                       <option>Standard</option><option>Deluxe</option><option>Suite</option><option>Family</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Bed Type</label>
-                    <select value={formData.bed} onChange={e => setFormData({...formData, bed: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]">
+                    <select value={formData.bed} onChange={e => setFormData({ ...formData, bed: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]">
                       <option>Twin</option><option>Queen</option><option>King</option>
                     </select>
                   </div>
@@ -270,11 +270,11 @@ const Rooms = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Capacity</label>
-                    <input type="number" required value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]" />
+                    <input type="number" required value={formData.capacity} onChange={e => setFormData({ ...formData, capacity: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]" />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Status</label>
-                    <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]">
+                    <select value={formData.status} onChange={e => setFormData({ ...formData, status: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#1E7B44]">
                       <option>Available</option><option>Occupied</option><option>Reserved</option><option>Cleaning</option><option>Maintenance</option>
                     </select>
                   </div>
