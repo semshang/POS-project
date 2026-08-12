@@ -1,0 +1,4 @@
+node_modules
+.env
+# Dev scripts
+dev-scripts/
