@@ -274,6 +274,7 @@ const Tables = () => {
                 )}
               </div>
             </>
+          ) : (
             <div className="h-full flex flex-col items-center justify-center text-gray-400">
               <p>Select a table to view details</p>
             </div>

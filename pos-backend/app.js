@@ -31,7 +31,7 @@ app.use(generalLimiter);
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS 
     ? process.env.ALLOWED_ORIGINS.split(',') 
-    : ['http://localhost:5173', 'http://localhost:8081']; // 5173 for web, 8081 for mobile dev
+    : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:8081']; // 5173-5175 for web dev, 8081 for mobile dev
 
 app.use(cors({
     credentials: true,
@@ -40,7 +40,9 @@ app.use(cors({
         if (!origin || allowedOrigins.includes(origin)) {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            const err = new Error('Not allowed by CORS');
+            err.statusCode = 403;
+            callback(err);
         }
     }
 }))

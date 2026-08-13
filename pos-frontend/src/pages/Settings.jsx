@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { usePermission } from "../hooks/usePermission";
 import { motion } from "framer-motion";
+import { Loader2, Save } from "lucide-react";
 
 const Settings = () => {
   const { hasRole } = usePermission();

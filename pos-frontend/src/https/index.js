@@ -13,11 +13,7 @@ export const deleteStaff = (id) => axiosWrapper.delete(`/api/user/staff/${id}`);
 export const resetStaffPassword = ({ id, password }) => axiosWrapper.put(`/api/user/staff/${id}/reset-password`, { password });
 export const toggleStaffStatus = (id) => axiosWrapper.put(`/api/user/staff/${id}/toggle-status`);
 
-// Table Endpoints
-export const addTable = (data) => axiosWrapper.post("/api/table/", data);
-export const getTables = () => axiosWrapper.get("/api/table");
-export const updateTable = ({ tableId, ...tableData }) =>
-  axiosWrapper.put(`/api/table/${tableId}`, tableData);
+
 
 // Payment Endpoints
 export const getPayments = () => axiosWrapper.get("/api/payment/all");
