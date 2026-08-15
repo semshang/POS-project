@@ -89,8 +89,10 @@ const AnimatedSuccessModal = ({ visible, orderData, onClose, onViewOrder }: any)
 };
 
 export const MenuScreen = ({ navigation, route }: any) => {
-  const { isTablet, getGridColumns } = useResponsive();
-  const menuCols = getGridColumns(150);
+  const { width, isTablet, getGridColumns } = useResponsive();
+  const menuAreaWidth = isTablet ? width * (2 / 3) : width;
+  const menuCols = getGridColumns(150, menuAreaWidth);
+  const cardWidthStr = `${100 / menuCols - 2}%`;
   const user = useSelector((state: RootState) => state.auth.user);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -333,12 +335,13 @@ export const MenuScreen = ({ navigation, route }: any) => {
         item={item}
         cartItem={cartItem}
         isTablet={isTablet}
+        cardWidth={cardWidthStr}
         onPressItem={setSelectedItemToView}
         onAddCart={addToCart}
         onUpdateCartQty={updateCartQty}
       />
     );
-  }, [cart, isTablet, setSelectedItemToView, addToCart, updateCartQty]);
+  }, [cart, isTablet, cardWidthStr, setSelectedItemToView, addToCart, updateCartQty]);
 
   const renderCart = () => (
     <View style={isTablet ? { flex: 1, backgroundColor: colors.surface, borderLeftWidth: 1, borderColor: colors.border } : styles.modalContent}>
@@ -722,10 +725,10 @@ const styles = StyleSheet.create({
   continueBtnText: { ...typography.body1, color: colors.primary, fontWeight: 'bold' },
 });
 
-const MenuItemCard = React.memo(({ item, cartItem, isTablet, onPressItem, onAddCart, onUpdateCartQty }: any) => {
+const MenuItemCard = React.memo(({ item, cartItem, isTablet, cardWidth, onPressItem, onAddCart, onUpdateCartQty }: any) => {
   const isOut = item.isAvailable === false;
   return (
-    <View style={[styles.card, { width: isTablet ? '31%' : '48%' }, isOut && { opacity: 0.6 }]}>
+    <View style={[styles.card, { width: cardWidth || (isTablet ? '31%' : '48%') }, isOut && { opacity: 0.6 }]}>
       <TouchableOpacity activeOpacity={0.8} onPress={() => onPressItem(item)}>
         <Image
           source={{ uri: item.image?.startsWith('http') ? item.image : `${API_BASE_URL}${item.image}` }}

@@ -10,8 +10,9 @@ export const useResponsive = () => {
   const isFoldable = width >= 600 && width < 768;
 
   // Responsive Grid Column Generator
-  const getGridColumns = (itemMinWidth: number = 160): number => {
-    const columns = Math.floor((width - 32) / itemMinWidth);
+  const getGridColumns = (itemMinWidth: number = 160, customWidth?: number): number => {
+    const activeWidth = customWidth || width;
+    const columns = Math.floor((activeWidth - 32) / itemMinWidth);
     return Math.max(1, columns);
   };
 
