@@ -2,7 +2,10 @@ import axiosLib from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import NetInfo from '@react-native-community/netinfo';
 
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+import { Platform } from 'react-native';
+
+const DEFAULT_API_URL = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL;
 
 export const apiClient = axiosLib.create({
   // Use local IP for testing. In production, this would be the actual server URL.
@@ -29,7 +32,7 @@ apiClient.interceptors.response.use(
     
     // Check if network is disconnected
     const netState = await NetInfo.fetch();
-    const isNetworkError = !netState.isConnected || error.message === 'Network Error' || error.code === 'ECONNABORTED';
+    const isNetworkError = !error.response && (netState.isConnected === false || error.message === 'Network Error' || error.code === 'ECONNABORTED');
 
     if (isNetworkError) {
       // Don't silently succeed. Throw a clear error.
