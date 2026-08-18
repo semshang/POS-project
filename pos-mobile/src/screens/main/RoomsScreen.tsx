@@ -14,6 +14,7 @@ import { RootState } from '../../store';
 import { socket } from '../../components/NotificationManager';
 import { useResponsive } from '../../hooks/useResponsive';
 import { StatusModal } from '../../components/StatusModalManager';
+import { generateUUID } from '../../utils/uuid';
 
 export const RoomsScreen = ({ navigation }: any) => {
   const { isTablet, getGridColumns } = useResponsive();
@@ -29,6 +30,7 @@ export const RoomsScreen = ({ navigation }: any) => {
   const [checkoutVisible, setCheckoutVisible] = useState(false);
   const [roomModalVisible, setRoomModalVisible] = useState(false);
   const [checkInModalVisible, setCheckInModalVisible] = useState(false);
+  const [checkInClientRequestId, setCheckInClientRequestId] = useState('');
 
   const [editingRoom, setEditingRoom] = useState<any>(null);
   const [roomNo, setRoomNo] = useState('');
@@ -193,7 +195,8 @@ export const RoomsScreen = ({ navigation }: any) => {
           restaurantCharges: 0,
           deposit: 0,
           outstanding: selectedRoom.pricePerNight * Number(checkInNights)
-        }
+        },
+        clientRequestId: checkInClientRequestId
       };
 
       console.log("=== CHECK-IN PAYLOAD ===", JSON.stringify(payload, null, 2));
@@ -358,6 +361,7 @@ export const RoomsScreen = ({ navigation }: any) => {
           setCitizenshipNo('');
           setPassportNo('');
           setCheckInNights('1');
+          setCheckInClientRequestId(generateUUID());
           setCheckInModalVisible(true);
         }} />
       ) : (

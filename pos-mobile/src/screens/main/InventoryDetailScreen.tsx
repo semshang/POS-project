@@ -8,13 +8,14 @@ import { apiClient } from '../../api/client';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { hasAnyPermission } from '../../utils/permissions';
+import { generateUUID } from '../../utils/uuid';
 
 export const InventoryDetailScreen = ({ route, navigation }: any) => {
   const { product } = route.params;
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
-  const [stockModal, setStockModal] = useState({ visible: false, type: '', quantity: '', notes: '' });
+  const [stockModal, setStockModal] = useState({ visible: false, type: '', quantity: '', notes: '', clientRequestId: '' });
   const [stockLoading, setStockLoading] = useState(false);
 
   const user = useSelector((state: RootState) => state.auth.user);
@@ -62,10 +63,11 @@ export const InventoryDetailScreen = ({ route, navigation }: any) => {
       const endpoint = stockModal.type === 'Add' ? 'add-stock' : 'reduce-stock';
       await apiClient.post(`/inventory/${product._id}/${endpoint}`, {
         quantity: Number(stockModal.quantity),
-        notes: stockModal.notes
+        notes: stockModal.notes,
+        clientRequestId: stockModal.clientRequestId
       });
       
-      setStockModal({ visible: false, type: '', quantity: '', notes: '' });
+      setStockModal({ visible: false, type: '', quantity: '', notes: '', clientRequestId: '' });
       Alert.alert("Success", `Stock ${stockModal.type === 'Add' ? 'added' : 'reduced'} successfully!`);
       // Re-fetch history to update UI
       fetchHistory();
@@ -151,13 +153,13 @@ export const InventoryDetailScreen = ({ route, navigation }: any) => {
           <View style={styles.actionsCard}>
             <Text style={styles.sectionTitle}>Quick Actions</Text>
             <View style={styles.actionsRow}>
-              <TouchableOpacity style={styles.actionBtn} onPress={() => setStockModal({ visible: true, type: 'Add', quantity: '', notes: '' })}>
+              <TouchableOpacity style={styles.actionBtn} onPress={() => setStockModal({ visible: true, type: 'Add', quantity: '', notes: '', clientRequestId: generateUUID() })}>
                 <View style={[styles.iconCircle, { backgroundColor: colors.success + '20' }]}>
                   <ArrowUpRight color={colors.success} size={20} />
                 </View>
                 <Text style={styles.actionText}>Add Stock</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.actionBtn} onPress={() => setStockModal({ visible: true, type: 'Reduce', quantity: '', notes: '' })}>
+              <TouchableOpacity style={styles.actionBtn} onPress={() => setStockModal({ visible: true, type: 'Reduce', quantity: '', notes: '', clientRequestId: generateUUID() })}>
                 <View style={[styles.iconCircle, { backgroundColor: colors.warning + '20' }]}>
                   <ArrowDownRight color={colors.warning} size={20} />
                 </View>

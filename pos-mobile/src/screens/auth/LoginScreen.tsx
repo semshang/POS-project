@@ -31,7 +31,7 @@ export const LoginScreen = ({ navigation }: any) => {
   }, []);
 
   const handleSignIn = async () => {
-    if (!username || !password) return;
+    if (!username || !password || loading) return;
     try {
       await dispatch(login({ email: username, password })).unwrap();
     } catch (err) {

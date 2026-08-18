@@ -21,7 +21,7 @@ async function runTests() {
       createRes = await axios.post(`${API}/order`, {
         customerDetails: { name: "New Test", phone: "12345", guests: 1 },
         orderStatus: "In Progress",
-        items: [{ itemId: "605c72ef2f8fb814b56fa181", name: "Pizza", pricePerQuantity: 500, quantity: 1, price: 500 }],
+        items: [{ itemId: "605c72ef2f8fb814b56fa181", name: "Margherita Pizza", pricePerQuantity: 500, quantity: 1, price: 500 }],
         bills: { total: 500, tax: 65, totalWithTax: 565 },
         roomNumber: "T1",
         orderType: "Room Service"
@@ -42,8 +42,8 @@ async function runTests() {
         customerDetails: { name: "New Test Updated", phone: "12345", guests: 2 },
         orderStatus: "In Progress",
         items: [
-          { itemId: "605c72ef2f8fb814b56fa181", name: "Pizza", pricePerQuantity: 500, quantity: 1, price: 500 },
-          { itemId: "605c72ef2f8fb814b56fa181", name: "Coke", pricePerQuantity: 100, quantity: 2, price: 200 }
+          { itemId: "605c72ef2f8fb814b56fa181", name: "Margherita Pizza", pricePerQuantity: 500, quantity: 1, price: 500 },
+          { itemId: "605c72ef2f8fb814b56fa181", name: "Coca cola", pricePerQuantity: 100, quantity: 2, price: 200 }
         ],
         bills: { total: 700, tax: 91, totalWithTax: 791 },
       });
@@ -67,7 +67,7 @@ async function runTests() {
     let getRes2 = await axios.post(`${API}/order`, {
       customerDetails: { name: "Second Unique Guest", phone: "23456", guests: 1 },
       orderStatus: "Completed",
-      items: [{ itemId: "605c72ef2f8fb814b56fa181", name: "Salad", pricePerQuantity: 300, quantity: 1, price: 300 }],
+      items: [{ itemId: "605c72ef2f8fb814b56fa181", name: "Caesar Salad", pricePerQuantity: 300, quantity: 1, price: 300 }],
       bills: { total: 300, tax: 39, totalWithTax: 339 },
     });
     const order2 = getRes2.data.data;
@@ -77,6 +77,47 @@ async function runTests() {
     console.log(`  - Customer: ${order2.customerDetails.name}`);
     console.log(`  - Items: ${order2.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}`);
     console.log(`  - Grand Total: NPR ${order2.bills.totalWithTax}`);
+
+    // 4. Test Idempotency
+    console.log("\n--- TEST 4: IDEMPOTENCY ---");
+    const idempotencyId = "test-req-12345";
+    const idemPayload = {
+      clientRequestId: idempotencyId,
+      customerDetails: { name: "Idem Guest", phone: "12345", guests: 1 },
+      orderStatus: "New",
+      items: [{ itemId: "605c72ef2f8fb814b56fa181", name: "Margherita Pizza", pricePerQuantity: 500, quantity: 1, price: 500 }],
+      bills: { total: 500, tax: 65, totalWithTax: 565 }
+    };
+    
+    let idemRes1 = await axios.post(`${API}/order`, idemPayload);
+    console.log(`✅ First idempotent request returned: ${idemRes1.status} (ID: ${idemRes1.data.data._id})`);
+    
+    let idemRes2 = await axios.post(`${API}/order`, idemPayload);
+    console.log(`✅ Second idempotent request returned: ${idemRes2.status} (ID: ${idemRes2.data.data._id})`);
+    
+    if (idemRes1.data.data._id === idemRes2.data.data._id) {
+       console.log(`✅ PASS: Both requests returned the same order ID.`);
+    } else {
+       console.log(`❌ FAIL: Different order IDs returned.`);
+    }
+
+    // 5. Concurrent Duplicates
+    console.log("\n--- TEST 5: CONCURRENT DUPLICATES ---");
+    const concurrentId = "concurrent-999";
+    const concPayload = { ...idemPayload, clientRequestId: concurrentId };
+    
+    const promises = [];
+    for (let i = 0; i < 10; i++) {
+        promises.push(axios.post(`${API}/order`, concPayload).catch(e => e.response));
+    }
+    const results = await Promise.all(promises);
+    
+    const successfulIds = new Set(results.filter(r => r && r.data && r.data.data && r.data.data._id).map(r => r.data.data._id));
+    if (successfulIds.size === 1) {
+        console.log(`✅ PASS: 10 concurrent requests resulted in exactly 1 unique order ID: ${[...successfulIds][0]}`);
+    } else {
+        console.log(`❌ FAIL: Concurrent requests resulted in ${successfulIds.size} different order IDs.`);
+    }
 
   } catch (err) {
     console.error("Test Script Error:", err.response ? err.response.data : err.message);

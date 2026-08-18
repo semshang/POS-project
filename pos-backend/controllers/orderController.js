@@ -10,15 +10,85 @@ const addOrder = async (req, res, next) => {
   try {
     let outletId = req.user.outlet;
 
-    if (!outletId && (req.user.role === "Owner" || req.user.role === "Admin")) {
-      const Outlet = require("../models/outletModel");
-      const firstOutlet = await Outlet.findOne();
-      if (firstOutlet) outletId = firstOutlet._id;
+    if (!outletId) {
+      return next(createHttpError(403, "User is not assigned to any tenant/outlet."));
     }
 
-    if (!outletId) {
-      return next(createHttpError(400, "Please provide an outlet ID."));
+    if (req.body.clientRequestId) {
+      const existingOrder = await Order.findOne({ 
+        outlet: outletId, 
+        clientRequestId: req.body.clientRequestId 
+      });
+      if (existingOrder) {
+        return res.status(200).json({ 
+          success: true, 
+          message: "Order already exists (idempotent)", 
+          data: existingOrder 
+        });
+      }
     }
+
+    if (req.body.room) {
+      const Room = require("../models/roomModel");
+      const roomDoc = await Room.findById(req.body.room);
+      if (!roomDoc) {
+        return next(createHttpError(400, "Invalid room ID."));
+      }
+      if (roomDoc.outlet.toString() !== outletId.toString()) {
+        return next(createHttpError(403, "Room does not belong to your tenant."));
+      }
+    }
+
+    const MenuItem = require("../models/menuItemModel");
+    const InventoryProduct = require("../models/inventoryProductModel");
+
+    let serverSubtotal = 0;
+    const validatedItems = [];
+
+    if (!req.body.items || !Array.isArray(req.body.items) || req.body.items.length === 0) {
+      return next(createHttpError(400, "Order must contain at least one item."));
+    }
+
+    for (const item of req.body.items) {
+      if (!item.name || !item.quantity || item.quantity <= 0) {
+        return next(createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`));
+      }
+
+      let foundItem = null;
+      if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
+        foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: outletId });
+        if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: outletId });
+      }
+      if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: outletId });
+      if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: outletId });
+
+      if (!foundItem) {
+        return next(createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`));
+      }
+
+      const pricePerQty = item.pricePerQuantity || foundItem.price || 0;
+      const itemTotal = pricePerQty * item.quantity;
+      serverSubtotal += itemTotal;
+      validatedItems.push({
+        ...item,
+        pricePerQuantity: pricePerQty,
+        price: itemTotal
+      });
+    }
+
+    req.body.items = validatedItems;
+
+    const discount = req.body.bills?.discount || 0;
+    const taxableAmount = serverSubtotal - discount;
+    const tax = taxableAmount * 0.13;
+    const totalWithTax = taxableAmount + tax;
+
+    req.body.bills = {
+      total: serverSubtotal,
+      discount: discount,
+      tax: tax,
+      totalWithTax: totalWithTax
+    };
 
     const order = new Order({
       ...req.body,
@@ -26,9 +96,24 @@ const addOrder = async (req, res, next) => {
       roomNumber: req.body.roomNumber || req.body.roomNo
     });
 
-    await order.save();
-    
-
+    try {
+      await order.save();
+    } catch (saveError) {
+      if (saveError.code === 11000 && req.body.clientRequestId) {
+        const existingOrder = await Order.findOne({ 
+          outlet: outletId, 
+          clientRequestId: req.body.clientRequestId 
+        });
+        if (existingOrder) {
+          return res.status(200).json({ 
+            success: true, 
+            message: "Order already exists (idempotent)", 
+            data: existingOrder 
+          });
+        }
+      }
+      throw saveError;
+    }
     
     // Emit newOrder to the outlet's kitchen and owner
     if (req.app.get("io")) {
@@ -100,21 +185,110 @@ const updateOrder = async (req, res, next) => {
       return next(createHttpError(403, "Not authorized to update orders from this outlet."));
     }
 
+    // Tenant isolation: ensure outlet cannot be modified
+    delete req.body.outlet;
+
+    if (req.body.room && req.body.room !== order.room?.toString()) {
+      const Room = require("../models/roomModel");
+      const roomDoc = await Room.findById(req.body.room);
+      if (!roomDoc || roomDoc.outlet.toString() !== req.user.outlet.toString()) {
+        return next(createHttpError(403, "Room does not belong to your tenant."));
+      }
+    }
+
     const prevStatus = order.orderStatus;
     
     if (req.body.appendItems && req.body.items) {
-        order.items.push(...req.body.items);
+        const MenuItem = require("../models/menuItemModel");
+        const InventoryProduct = require("../models/inventoryProductModel");
+
+        const validatedAppendedItems = [];
+        for (const item of req.body.items) {
+            if (!item.name || !item.quantity || item.quantity <= 0) {
+              return next(createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`));
+            }
+
+            let foundItem = null;
+            if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
+                foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: req.user.outlet });
+                if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: req.user.outlet });
+            }
+            if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: req.user.outlet });
+            if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: req.user.outlet });
+
+            if (!foundItem) {
+              return next(createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`));
+            }
+
+            const pricePerQty = item.pricePerQuantity || foundItem.price || 0;
+            validatedAppendedItems.push({
+                ...item,
+                pricePerQuantity: pricePerQty,
+                price: pricePerQty * item.quantity
+            });
+        }
+        
+        order.items.push(...validatedAppendedItems);
         
         // Recalculate bills
-        const total = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        const tax = total * 0.13;
-        const totalWithTax = total + tax;
-        order.bills = { total, tax, totalWithTax, discount: order.bills?.discount || 0 };
+        const total = order.items.reduce((sum, item) => sum + (item.pricePerQuantity * item.quantity), 0);
+        const discount = order.bills?.discount || 0;
+        const taxableAmount = total - discount;
+        const tax = taxableAmount * 0.13;
+        const totalWithTax = taxableAmount + tax;
+        order.bills = { total, tax, totalWithTax, discount };
         
         // Remove appendItems so it doesn't overwrite
         delete req.body.appendItems;
         delete req.body.items;
         delete req.body.bills; // Handled
+    } else if (req.body.items) {
+        const MenuItem = require("../models/menuItemModel");
+        const InventoryProduct = require("../models/inventoryProductModel");
+
+        const validatedItems = [];
+        for (const item of req.body.items) {
+            if (!item.name || !item.quantity || item.quantity <= 0) {
+              return next(createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`));
+            }
+
+            let foundItem = null;
+            if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
+                foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: req.user.outlet });
+                if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: req.user.outlet });
+            }
+            if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: req.user.outlet });
+            if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: req.user.outlet });
+
+            if (!foundItem) {
+              return next(createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`));
+            }
+
+            const pricePerQty = item.pricePerQuantity || foundItem.price || 0;
+            validatedItems.push({
+                ...item,
+                pricePerQuantity: pricePerQty,
+                price: pricePerQty * item.quantity
+            });
+        }
+        
+        req.body.items = validatedItems;
+
+        // Recalculate bills for replaced items
+        const total = req.body.items.reduce((sum, item) => sum + (item.pricePerQuantity * item.quantity), 0);
+        const discount = req.body.bills?.discount !== undefined ? req.body.bills.discount : (order.bills?.discount || 0);
+        const taxableAmount = total - discount;
+        const tax = taxableAmount * 0.13;
+        const totalWithTax = taxableAmount + tax;
+        req.body.bills = { total, tax, totalWithTax, discount };
+    } else if (req.body.bills) {
+        // Recalculate bills if only bills object was passed (e.g. to update discount)
+        const total = order.items.reduce((sum, item) => sum + (item.pricePerQuantity * item.quantity), 0);
+        const discount = req.body.bills.discount !== undefined ? req.body.bills.discount : (order.bills?.discount || 0);
+        const taxableAmount = Math.max(0, total - discount);
+        const tax = taxableAmount * 0.13;
+        const totalWithTax = taxableAmount + tax;
+        req.body.bills = { total, tax, totalWithTax, discount };
     }
 
     // Payment completion logic overrides

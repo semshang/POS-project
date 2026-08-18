@@ -78,7 +78,8 @@ const orderSchema = z.object({
   priority: z.boolean().optional(),
   isDelayed: z.boolean().optional(),
   orderDate: z.string().optional(),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  clientRequestId: z.string().optional()
 });
 
 const categorySchema = z.object({

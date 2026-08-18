@@ -63,7 +63,13 @@ const orderSchema = new mongoose.Schema({
     paymentData: {
         razorpay_order_id: String,
         razorpay_payment_id: String
-    }
+    },
+    clientRequestId: { type: String }
 }, { timestamps : true } );
+
+orderSchema.index(
+  { outlet: 1, clientRequestId: 1 }, 
+  { unique: true, partialFilterExpression: { clientRequestId: { $exists: true, $type: "string" } } }
+);
 
 module.exports = mongoose.model("Order", orderSchema);

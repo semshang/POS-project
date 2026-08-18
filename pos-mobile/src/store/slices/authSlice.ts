@@ -41,7 +41,10 @@ export const login = createAsyncThunk(
       return { user, token };
     } catch (error: any) {
       console.log("Login Error:", error);
-      const message = error.response?.data?.message || error.message || 'Login failed';
+      let message = error.response?.data?.message || error.message || 'Login failed';
+      if (error.response?.status === 429) {
+        message = 'Too many login attempts. Please wait and try again.';
+      }
       return rejectWithValue(message);
     }
   }
