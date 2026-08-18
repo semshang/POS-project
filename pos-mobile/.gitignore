@@ -40,3 +40,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Cleanup Patterns
+temp_rooms.txt
+find_undefined_colors.js
+scan_colors.js
+scripts/patch_theme_imports.js

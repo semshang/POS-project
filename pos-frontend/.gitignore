@@ -23,3 +23,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cleanup Patterns
+dev_error.txt
+lint_out*.txt
+find_broken.cjs
+verify_layout.js
+reservations.png
+rooms.png
+tables.png

@@ -2,3 +2,13 @@ node_modules
 .env
 # Dev scripts
 dev-scripts/
+
+# Cleanup Patterns
+*.log
+test-*.js
+test-*.pdf
+test_*.pdf
+analysis_output.txt
+text.txt
+update-permissions.js
+apply-permissions.js
