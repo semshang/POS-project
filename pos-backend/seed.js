@@ -7,7 +7,7 @@ const Order = require("./models/orderModel");
 const Role = require("./models/roleModel");
 
 const seedDatabase = async () => {
-  if (process.env.NODE_ENV !== "development" && process.env.ALLOW_SEED_IN_PROD !== "true") {
+  if (config.nodeEnv !== "development" && process.env.ALLOW_SEED_IN_PROD !== "true") {
     console.error("❌ SAFETY ERROR: Refusing to run in non-development environment to protect production data.");
     console.error("Set NODE_ENV=development or ALLOW_SEED_IN_PROD=true to override.");
     process.exit(1);

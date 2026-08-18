@@ -5,7 +5,7 @@ import { ChevronLeft, Plus, Edit2, Trash2, Search, X, Image as ImageIcon } from 
 import * as ImagePicker from 'expo-image-picker';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
-import { apiClient, API_BASE_URL } from '../../api/client';
+import { apiClient, getApiBaseUrl } from '../../api/client';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { useSelector } from 'react-redux';
@@ -274,7 +274,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
             <View style={styles.card}>
               <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
                 <Image 
-                  source={{ uri: item.image?.startsWith('http') ? item.image : `${API_BASE_URL}${item.image}` }} 
+                  source={{ uri: item.image?.startsWith('http') ? item.image : `${getApiBaseUrl()}${item.image}` }} 
                   style={{ width: 60, height: 60, borderRadius: 8, marginRight: 12 }}                
                   defaultSource={{ uri: `https://ui-avatars.com/api/?name=${item.name.charAt(0)}` }}
                 />
@@ -332,7 +332,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
               
               <TouchableOpacity style={[styles.imagePicker, { borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'transparent' }]} onPress={pickImage}>
                 {itemImageUri ? (
-                  <Image source={{ uri: itemImageUri.startsWith('/') ? `${API_BASE_URL}${itemImageUri}` : itemImageUri }} style={{ width: '100%', height: '100%', borderRadius: 12 }} resizeMode="contain" />
+                  <Image source={{ uri: itemImageUri.startsWith('/') ? `${getApiBaseUrl()}${itemImageUri}` : itemImageUri }} style={{ width: '100%', height: '100%', borderRadius: 12 }} resizeMode="contain" />
                 ) : (
                   <View style={{ alignItems: 'center' }}>
                     <ImageIcon size={32} color="rgba(255,255,255,0.7)" />

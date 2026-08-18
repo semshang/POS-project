@@ -62,9 +62,9 @@ const updateReservation = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const reservation = await Reservation.findById(id);
-    if (!reservation) return next(createHttpError(404, "Reservation not found!"));
-    if (reservation.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!reservation) return next(createHttpError(404, "Not found"));
+    if (reservation.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     const updatedReservation = await Reservation.findByIdAndUpdate(id, req.body, { new: true });
@@ -113,7 +113,10 @@ const deleteReservation = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const reservation = await Reservation.findById(id);
-    if (!reservation) return next(createHttpError(404, "Reservation not found!"));
+    if (!reservation) return next(createHttpError(404, "Not found"));
+    if (reservation.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
+    }
     
     // Free up room if it was tied to this
     if (reservation.room) {

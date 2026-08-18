@@ -18,6 +18,7 @@ interface AuthState {
   isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
+  isInitialized: boolean;
 }
 
 const initialState: AuthState = {
@@ -26,6 +27,7 @@ const initialState: AuthState = {
   isAuthenticated: false,
   loading: false,
   error: null,
+  isInitialized: false,
 };
 
 export const login = createAsyncThunk(
@@ -46,6 +48,24 @@ export const login = createAsyncThunk(
         message = 'Too many login attempts. Please wait and try again.';
       }
       return rejectWithValue(message);
+    }
+  }
+);
+
+export const restoreToken = createAsyncThunk(
+  'auth/restoreToken',
+  async (_, { dispatch, rejectWithValue }) => {
+    try {
+      const token = await SecureStore.getItemAsync('userToken');
+      if (!token) return rejectWithValue('No token found');
+
+      // Validate token by fetching user data
+      const response = await apiClient.get('/user');
+      const user = response.data.data;
+      return { user, token };
+    } catch (error: any) {
+      await SecureStore.deleteItemAsync('userToken');
+      return rejectWithValue(error.message || 'Session expired');
     }
   }
 );
@@ -104,6 +124,25 @@ const authSlice = createSlice({
       state.error = action.payload as string;
     });
     
+    // Restore Token
+    builder.addCase(restoreToken.pending, (state) => {
+      state.loading = true;
+    });
+    builder.addCase(restoreToken.fulfilled, (state, action) => {
+      state.loading = false;
+      state.isAuthenticated = true;
+      state.user = action.payload.user;
+      state.token = action.payload.token;
+      state.isInitialized = true;
+    });
+    builder.addCase(restoreToken.rejected, (state) => {
+      state.loading = false;
+      state.isInitialized = true;
+      state.isAuthenticated = false;
+      state.user = null;
+      state.token = null;
+    });
+
     // Register
     builder.addCase(registerUser.pending, (state) => {
       state.loading = true;

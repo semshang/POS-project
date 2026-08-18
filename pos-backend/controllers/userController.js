@@ -155,6 +155,10 @@ const updateStaff = async (req, res, next) => {
         const updates = req.body;
         if (updates.password) delete updates.password; // use reset password endpoint
         
+        if (updates.role && req.user.roleName !== 'Owner') {
+            return next(createHttpError(403, "Not authorized to modify roles."));
+        }
+        
         if (updates.role && typeof updates.role === 'string' && updates.role.length !== 24) {
             const roleObj = await Role.findOne({ name: updates.role });
             if (!roleObj) {
@@ -214,7 +218,10 @@ const resetPassword = async (req, res, next) => {
         const { newPassword } = req.body;
         
         const user = await User.findById(id);
-        if(!user) return next(createHttpError(404, "User not found"));
+        if(!user) return next(createHttpError(404, "Not found"));
+        if (user.outlet?.toString() !== req.user.outlet?.toString()) {
+            return next(createHttpError(403, "Not authorized to modify this resource."));
+        }
 
         user.password = newPassword; // Pre-save hook will hash it
         await user.save();
@@ -229,7 +236,10 @@ const toggleStatus = async (req, res, next) => {
     try {
         const { id } = req.params;
         const user = await User.findById(id);
-        if(!user) return next(createHttpError(404, "User not found"));
+        if(!user) return next(createHttpError(404, "Not found"));
+        if (user.outlet?.toString() !== req.user.outlet?.toString()) {
+            return next(createHttpError(403, "Not authorized to modify this resource."));
+        }
 
         user.isEnabled = !user.isEnabled;
         await user.save();

@@ -4,9 +4,9 @@ const config = Object.freeze({
     port: Number(process.env.PORT) || 8000,
     databaseURI:
         process.env.MONGODB_URI ||
-        "mongodb://127.0.0.1:27017/pos-db",
+        (process.env.NODE_ENV !== "production" ? "mongodb://127.0.0.1:27017/pos-db" : undefined),
 
-    nodeEnv: process.env.NODE_ENV || "development",
+    nodeEnv: process.env.NODE_ENV || "production",
 
     // Authentication
     accessTokenSecret: process.env.JWT_SECRET,

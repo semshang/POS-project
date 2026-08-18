@@ -5,7 +5,7 @@ import { ArrowLeft, Plus, Image as ImageIcon, X, Trash2, Edit3, Power } from 'lu
 import * as ImagePicker from 'expo-image-picker';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
-import { apiClient, API_BASE_URL } from '../../api/client';
+import { apiClient, getApiBaseUrl } from '../../api/client';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { useSelector } from 'react-redux';
@@ -63,7 +63,7 @@ export const PaymentManagementScreen = ({ navigation }: any) => {
       setName(method.name);
       setDescription(method.description || '');
       setIsActive(method.isActive);
-      setQrImageUri(method.qrImage ? (method.qrImage.startsWith('http') ? method.qrImage : `${API_BASE_URL}${method.qrImage}`) : null);
+      setQrImageUri(method.qrImage ? (method.qrImage.startsWith('http') ? method.qrImage : `${getApiBaseUrl()}${method.qrImage}`) : null);
     } else {
       setEditingMethod(null);
       setName('');
@@ -169,7 +169,7 @@ export const PaymentManagementScreen = ({ navigation }: any) => {
       
       {item.qrImage ? (
         <Image 
-          source={{ uri: item.qrImage.startsWith('http') ? item.qrImage : `${API_BASE_URL}${item.qrImage}` }} 
+          source={{ uri: item.qrImage.startsWith('http') ? item.qrImage : `${getApiBaseUrl()}${item.qrImage}` }} 
           style={{ width: 50, height: 50, borderRadius: 8, marginTop: 8 }}
           resizeMode="contain"
         />

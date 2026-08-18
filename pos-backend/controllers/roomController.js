@@ -55,10 +55,9 @@ const updateRoom = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const room = await Room.findById(id);
-    if (!room) return next(createHttpError(404, "Room not found!"));
-
-    if (room.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!room) return next(createHttpError(404, "Not found"));
+    if (room.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     const updatedRoom = await Room.findByIdAndUpdate(id, req.body, { new: true });
@@ -86,9 +85,9 @@ const deleteRoom = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const room = await Room.findById(id);
-    if (!room) return next(createHttpError(404, "Room not found!"));
-    if (room.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!room) return next(createHttpError(404, "Not found"));
+    if (room.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     await Room.findByIdAndDelete(id);

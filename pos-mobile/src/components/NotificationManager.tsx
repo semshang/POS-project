@@ -2,15 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
-import { API_BASE_URL } from '../api/client';
+import { getApiBaseUrl } from '../api/client';
 import { typography } from '../styles/typography';
 import { colors } from '../styles/colors';
 import { io, Socket } from 'socket.io-client';
 import { Bell } from 'lucide-react-native';
 
 const getSocketUrl = () => {
-    if (__DEV__) return API_BASE_URL;
-    return 'https://api.yourdomain.com';
+    return getApiBaseUrl();
 };
 
 export const socket: Socket = io(getSocketUrl(), {
@@ -23,8 +22,7 @@ export const NotificationManager = () => {
     const [fadeAnim] = useState(new Animated.Value(0));
 
     useEffect(() => {
-        const IS_OFFLINE_DEMO = true;
-        if (isAuthenticated && user?.outlet && !IS_OFFLINE_DEMO) {
+        if (isAuthenticated && user?.outlet) {
             socket.connect();
 
             socket.on('connect', () => {

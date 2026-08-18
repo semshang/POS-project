@@ -100,7 +100,15 @@ const webHookVerification = async (req, res, next) => {
           createdAt: new Date(payment.created_at * 1000) 
         })
 
-        await newPayment.save();
+        try {
+          await newPayment.save();
+        } catch (saveError) {
+          if (saveError.code === 11000 && saveError.keyPattern?.paymentId) {
+            console.log(`ℹ️ Idempotent processing: Payment ${payment.id} already exists`);
+          } else {
+            throw saveError;
+          }
+        }
       }
 
       res.json({ success: true });

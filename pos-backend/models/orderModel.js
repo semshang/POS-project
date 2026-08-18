@@ -37,7 +37,8 @@ const orderSchema = new mongoose.Schema({
     bills: {
         total: { type: Number, required: true },
         tax: { type: Number, required: true },
-        totalWithTax: { type: Number, required: true }
+        totalWithTax: { type: Number, required: true },
+        discount: { type: Number, default: 0 }
     },
     discounts: [{
         type: { type: String }, // e.g., VIP, Coupon
@@ -64,7 +65,7 @@ const orderSchema = new mongoose.Schema({
         razorpay_order_id: String,
         razorpay_payment_id: String
     },
-    clientRequestId: { type: String }
+    clientRequestId: { type: String, trim: true, minlength: 1 }
 }, { timestamps : true } );
 
 orderSchema.index(

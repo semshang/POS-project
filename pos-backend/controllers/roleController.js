@@ -74,7 +74,15 @@ const updateRole = async (req, res, next) => {
         if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
         const role = await Role.findById(id);
-        if (!role) return next(createHttpError(404, "Role not found!"));
+        if (!role) return next(createHttpError(404, "Not found"));
+
+        if (!role.outlet) {
+            if (req.user.roleName !== 'Owner') {
+                return next(createHttpError(403, "Not authorized to modify this resource."));
+            }
+        } else if (role.outlet.toString() !== req.user.outlet?.toString()) {
+            return next(createHttpError(403, "Not authorized to modify this resource."));
+        }
 
         if (!req.user.outlet) return next(createHttpError(400, "User is not assigned to any outlet."));
 
@@ -104,9 +112,7 @@ const updateRole = async (req, res, next) => {
             return res.status(200).json({ success: true, message: "System role customized successfully!", data: clonedRole });
         }
         
-        if (role.outlet?.toString() !== req.user.outlet.toString()) {
-            return next(createHttpError(403, "Not authorized to modify this role."));
-        }
+
 
         const updatedRole = await Role.findByIdAndUpdate(id, req.body, { new: true });
         
@@ -129,16 +135,20 @@ const deleteRole = async (req, res, next) => {
         if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
         const role = await Role.findById(id);
-        if (!role) return next(createHttpError(404, "Role not found!"));
+        if (!role) return next(createHttpError(404, "Not found"));
+
+        if (!role.outlet) {
+            if (req.user.roleName !== 'Owner') {
+                return next(createHttpError(403, "Not authorized to modify this resource."));
+            }
+        } else if (role.outlet.toString() !== req.user.outlet?.toString()) {
+            return next(createHttpError(403, "Not authorized to modify this resource."));
+        }
 
         if (!req.user.outlet) return next(createHttpError(400, "User is not assigned to any outlet."));
         
         if (role.isSystem) {
             return next(createHttpError(403, "Cannot delete a core System Role."));
-        }
-
-        if (role.outlet?.toString() !== req.user.outlet.toString()) {
-            return next(createHttpError(403, "Not authorized to delete this role."));
         }
 
         if (role.clonedFrom) {

@@ -10,6 +10,8 @@ import { MainNavigator } from './MainNavigator';
 
 import { RoomsScreen } from '../screens/main/RoomsScreen';
 import { InventoryScreen } from '../screens/main/InventoryScreen';
+import { AddInventoryScreen } from '../screens/main/AddInventoryScreen';
+import { InventoryDetailScreen } from '../screens/main/InventoryDetailScreen';
 import { ReportsScreen } from '../screens/main/ReportsScreen';
 
 import { FoodManagementScreen } from '../screens/main/FoodManagementScreen';
@@ -35,6 +37,8 @@ export const RootNavigator = () => {
           <Stack.Screen name="Main" component={MainNavigator} />
           <Stack.Screen name="Rooms" component={RoomsScreen} />
           <Stack.Screen name="Inventory" component={InventoryScreen} />
+          <Stack.Screen name="AddInventory" component={AddInventoryScreen} />
+          <Stack.Screen name="InventoryDetail" component={InventoryDetailScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
 
           <Stack.Screen name="FoodManagement" component={FoodManagementScreen} />

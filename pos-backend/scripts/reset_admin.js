@@ -1,12 +1,12 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
-const User = require("./models/userModel");
-const config = require("./config/config");
+const User = require("../models/userModel");
+const config = require("../config/config");
 
 const resetAdmin = async () => {
-    if (process.env.NODE_ENV !== "development" && process.env.ALLOW_SEED_IN_PROD !== "true") {
+    if (config.nodeEnv !== "development" && process.env.ALLOW_ADMIN_RESET_IN_PROD !== "true") {
         console.error("❌ SAFETY ERROR: Refusing to run in non-development environment to protect production data.");
-        console.error("Set NODE_ENV=development or ALLOW_SEED_IN_PROD=true to override.");
+        console.error("Set NODE_ENV=development or ALLOW_ADMIN_RESET_IN_PROD=true to override.");
         process.exit(1);
     }
 

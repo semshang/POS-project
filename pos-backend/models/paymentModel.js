@@ -5,6 +5,8 @@ const paymentSchema = new mongoose.Schema(
         paymentId: {
             type: String,
             trim: true,
+            required: true,
+            unique: true,
         },
 
         orderId: {
@@ -57,7 +59,6 @@ const paymentSchema = new mongoose.Schema(
     }
 );
 
-paymentSchema.index({ paymentId: 1 });
 paymentSchema.index({ orderId: 1 });
 paymentSchema.index({ createdAt: -1 });
 

@@ -172,14 +172,13 @@ const addStock = async (req, res, next) => {
     
     if (quantity <= 0) return next(createHttpError(400, "Quantity to add must be greater than 0."));
 
-    const product = await InventoryProduct.findById(id);
-    if (!product) return next(createHttpError(404, "Product not found!"));
-    if (product.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
-    }
+    const product = await InventoryProduct.findOneAndUpdate(
+      { _id: id, outlet: req.user.outlet },
+      { $inc: { quantity: quantity } },
+      { new: true }
+    );
 
-    product.quantity += quantity;
-    await product.save();
+    if (!product) return next(createHttpError(404, "Product not found or not authorized."));
 
     await InventoryHistory.create({
       product: product._id,
@@ -208,18 +207,27 @@ const reduceStock = async (req, res, next) => {
     
     if (quantity <= 0) return next(createHttpError(400, "Quantity to reduce must be greater than 0."));
 
-    const product = await InventoryProduct.findById(id);
-    if (!product) return next(createHttpError(404, "Product not found!"));
-    if (product.outlet.toString() !== req.user.outlet?.toString()) {
+    // For reduce stock, we check current stock first to avoid negative stock if business rules forbid it
+    // but the actual deduction is still atomic.
+    const productBefore = await InventoryProduct.findById(id);
+    if (!productBefore) return next(createHttpError(404, "Product not found!"));
+    if (productBefore.outlet.toString() !== req.user.outlet?.toString()) {
       return next(createHttpError(403, "Not authorized"));
     }
 
-    if (product.quantity - quantity < 0) {
-      return next(createHttpError(400, "Cannot reduce stock below 0. Current stock: " + product.quantity));
+    if (productBefore.quantity - quantity < 0) {
+      return next(createHttpError(400, "Cannot reduce stock below 0. Current stock: " + productBefore.quantity));
     }
 
-    product.quantity -= quantity;
-    await product.save();
+    const product = await InventoryProduct.findOneAndUpdate(
+      { _id: id, outlet: req.user.outlet, quantity: { $gte: quantity } },
+      { $inc: { quantity: -quantity } },
+      { new: true }
+    );
+
+    if (!product) {
+      return next(createHttpError(400, "Stock was modified by another process. Please retry."));
+    }
 
     await InventoryHistory.create({
       product: product._id,

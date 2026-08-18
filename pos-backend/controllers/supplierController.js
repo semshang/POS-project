@@ -36,9 +36,9 @@ const updateSupplier = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const supplier = await Supplier.findById(id);
-    if (!supplier) return next(createHttpError(404, "Supplier not found!"));
-    if (supplier.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!supplier) return next(createHttpError(404, "Not found"));
+    if (supplier.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     const updatedSupplier = await Supplier.findByIdAndUpdate(id, req.body, { new: true });
@@ -54,9 +54,9 @@ const deleteSupplier = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const supplier = await Supplier.findById(id);
-    if (!supplier) return next(createHttpError(404, "Supplier not found!"));
-    if (supplier.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!supplier) return next(createHttpError(404, "Not found"));
+    if (supplier.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     await Supplier.findByIdAndDelete(id);

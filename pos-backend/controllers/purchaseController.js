@@ -15,12 +15,17 @@ const addPurchase = async (req, res, next) => {
     // If instantly received, update inventory and log movements
     if (newPurchase.status === "Received") {
       for (const item of newPurchase.items) {
-        const product = await InventoryProduct.findById(item.product);
-        if (product) {
-          product.quantity += item.quantity;
-          product.purchaseCost = item.unitCost; // Update last purchase cost
-          await product.save();
+        // ATOMIC UPDATE
+        const product = await InventoryProduct.findOneAndUpdate(
+          { _id: item.product, outlet: outletId },
+          {
+            $inc: { quantity: item.quantity },
+            $set: { purchaseCost: item.unitCost }
+          },
+          { new: true }
+        );
 
+        if (product) {
           await StockMovement.create({
             product: product._id,
             type: "IN",
@@ -63,9 +68,9 @@ const updatePurchase = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const purchase = await Purchase.findById(id);
-    if (!purchase) return next(createHttpError(404, "Purchase not found!"));
-    if (purchase.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!purchase) return next(createHttpError(404, "Not found"));
+    if (purchase.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     // Check if status changed to Received
@@ -74,12 +79,17 @@ const updatePurchase = async (req, res, next) => {
 
     if (oldStatus !== "Received" && updatedPurchase.status === "Received") {
       for (const item of updatedPurchase.items) {
-        const product = await InventoryProduct.findById(item.product);
-        if (product) {
-          product.quantity += item.quantity;
-          product.purchaseCost = item.unitCost;
-          await product.save();
+        // ATOMIC UPDATE
+        const product = await InventoryProduct.findOneAndUpdate(
+          { _id: item.product, outlet: purchase.outlet },
+          {
+            $inc: { quantity: item.quantity },
+            $set: { purchaseCost: item.unitCost }
+          },
+          { new: true }
+        );
 
+        if (product) {
           await StockMovement.create({
             product: product._id,
             type: "IN",
@@ -104,9 +114,9 @@ const deletePurchase = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
     const purchase = await Purchase.findById(id);
-    if (!purchase) return next(createHttpError(404, "Purchase not found!"));
-    if (purchase.outlet.toString() !== req.user.outlet?.toString()) {
-      return next(createHttpError(403, "Not authorized"));
+    if (!purchase) return next(createHttpError(404, "Not found"));
+    if (purchase.outlet?.toString() !== req.user.outlet?.toString()) {
+      return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
     await Purchase.findByIdAndDelete(id);

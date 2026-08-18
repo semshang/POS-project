@@ -201,7 +201,7 @@ const NewOrder = () => {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="h-full w-full flex flex-col md:flex-row gap-4 bg-background overflow-hidden hide-scrollbar"
+      className="h-full w-full flex flex-col md:flex-row gap-4 bg-background overflow-x-auto hide-scrollbar"
     >
       <TableSelector 
         tables={tables} 

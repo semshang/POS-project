@@ -5,13 +5,13 @@ import { Utensils, Search, X, Plus, Minus, ShoppingCart, CheckCircle2, FileText,
 import { useResponsive } from '../../hooks/useResponsive';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
-import { apiClient, API_BASE_URL } from '../../api/client';
+import { apiClient, getApiBaseUrl } from '../../api/client';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { CheckoutModal } from '../../components/CheckoutModal';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
-import { io } from 'socket.io-client';
+import { socket } from '../../components/NotificationManager';
 
 interface CartItem {
   _id: string;
@@ -163,10 +163,13 @@ export const MenuScreen = ({ navigation, route }: any) => {
 
     if (!user?.outlet) return;
 
-    const socket = io(API_BASE_URL);
-    socket.on('connect', () => {
-      socket.emit('joinOutlet', user.outlet);
-    });
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    const outletId = typeof user.outlet === 'object' ? user.outlet._id : user.outlet;
+    socket.emit('joinOutlet', outletId);
+
     socket.on('menuItemAdded', (newItem) => {
       setMenuItems(prev => [newItem, ...prev]);
     });
@@ -182,7 +185,9 @@ export const MenuScreen = ({ navigation, route }: any) => {
     });
 
     return () => {
-      socket.disconnect();
+      socket.off('menuItemAdded');
+      socket.off('menuItemUpdated');
+      socket.off('menuItemDeleted');
     };
   }, [user?.outlet, route.params]);
 
@@ -536,7 +541,7 @@ export const MenuScreen = ({ navigation, route }: any) => {
             </View>
 
             <Image
-              source={{ uri: selectedItemToView?.image?.startsWith('http') ? selectedItemToView.image : `${API_BASE_URL}${selectedItemToView?.image}` }}
+              source={{ uri: selectedItemToView?.image?.startsWith('http') ? selectedItemToView.image : `${getApiBaseUrl()}${selectedItemToView?.image}` }}
               style={{ width: '100%', height: 200, borderRadius: 12, marginBottom: 16 }}
               defaultSource={{ uri: `https://ui-avatars.com/api/?name=${selectedItemToView?.name?.charAt(0)}&background=1E7B44&color=fff&size=150` }}
               resizeMode="contain"
@@ -731,7 +736,7 @@ const MenuItemCard = React.memo(({ item, cartItem, isTablet, cardWidth, onPressI
     <View style={[styles.card, { width: cardWidth || (isTablet ? '31%' : '48%') }, isOut && { opacity: 0.6 }]}>
       <TouchableOpacity activeOpacity={0.8} onPress={() => onPressItem(item)}>
         <Image
-          source={{ uri: item.image?.startsWith('http') ? item.image : `${API_BASE_URL}${item.image}` }}
+          source={{ uri: item.image?.startsWith('http') ? item.image : `${getApiBaseUrl()}${item.image}` }}
           style={styles.itemImage}
           defaultSource={{ uri: `https://ui-avatars.com/api/?name=${item.name.charAt(0)}&background=1E7B44&color=fff&size=150` }}
           resizeMode="contain"

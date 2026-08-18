@@ -1,7 +1,8 @@
 const config = require("../config/config");
 
 const globalErrorHandler = (err, req, res, next) => {
-    const statusCode = Number(err.statusCode) || 500;
+    const rawStatus = Number(err.statusCode);
+    const statusCode = Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
 
     const response = {
         success: false,

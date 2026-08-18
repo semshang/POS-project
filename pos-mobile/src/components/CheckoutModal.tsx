@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Image, Ale
 import { X, QrCode } from 'lucide-react-native';
 import { colors } from "../styles/colors"; 
 import { typography } from "../styles/typography";
-import { apiClient, API_BASE_URL } from '../api/client';
+import { apiClient, getApiBaseUrl } from '../api/client';
 import { Input } from './Input';
 import { Button } from './Button';
 import { socket } from './NotificationManager';
@@ -118,7 +118,7 @@ export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: Chec
                   <View style={styles.qrContainer}>
                     <Text style={[typography.body2, { marginBottom: 12, textAlign: 'center' }]}>Scan to Pay via {selectedMethodObj.name}</Text>
                     <Image 
-                      source={{ uri: selectedMethodObj.qrImage.startsWith('http') ? selectedMethodObj.qrImage : `${API_BASE_URL}${selectedMethodObj.qrImage}` }} 
+                      source={{ uri: selectedMethodObj.qrImage.startsWith('http') ? selectedMethodObj.qrImage : `${getApiBaseUrl()}${selectedMethodObj.qrImage}` }} 
                       style={{ width: 180, height: 180, borderRadius: 12 }}                 
                       resizeMode="contain" 
                     />

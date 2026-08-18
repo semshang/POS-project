@@ -1,5 +1,5 @@
-import uuid from 'react-native-uuid';
+import * as Crypto from 'expo-crypto';
 
-export const generateUUID = () => {
-  return uuid.v4() as string;
+export const generateUUID = (): string => {
+  return Crypto.randomUUID();
 };

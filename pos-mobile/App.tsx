@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
-import { Provider } from 'react-redux';
+import { Provider, useDispatch, useSelector } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { store } from './src/store';
+import { store, RootState, AppDispatch } from './src/store';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { NotificationManager } from './src/components/NotificationManager';
 import { StatusModalManager } from './src/components/StatusModalManager';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import { StatusBar } from 'expo-status-bar';
-import { LogBox } from 'react-native';
+import { LogBox, View, ActivityIndicator } from 'react-native';
 import { ThemeProvider, useTheme } from './src/theme/theme';
+import { restoreToken } from './src/store/slices/authSlice';
 
 const originalWarn = console.warn;
 console.warn = (...args) => {
@@ -31,6 +32,20 @@ const queryClient = new QueryClient();
 
 const AppContent = () => {
   const { colors, isDark } = useTheme();
+  const dispatch = useDispatch<AppDispatch>();
+  const { isInitialized } = useSelector((state: RootState) => state.auth);
+
+  useEffect(() => {
+    dispatch(restoreToken());
+  }, [dispatch]);
+
+  if (!isInitialized) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#000' : '#fff' }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <NavigationContainer theme={{

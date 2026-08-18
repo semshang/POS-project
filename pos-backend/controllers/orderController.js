@@ -6,6 +6,49 @@ const Reservation = require("../models/reservationModel");
 const { default: mongoose } = require("mongoose");
 const logActivity = require("../utils/activityLogger");
 
+const TAX_RATE = 0.13;
+
+const resolveOrderItems = async (items, outletId) => {
+  const MenuItem = require("../models/menuItemModel");
+  const InventoryProduct = require("../models/inventoryProductModel");
+  
+  const validatedItems = [];
+  let serverSubtotal = 0;
+
+  for (const item of items) {
+    if (!item.name || !item.quantity || item.quantity <= 0) {
+      throw createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`);
+    }
+
+    let foundItem = null;
+    if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
+      foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: outletId });
+      if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: outletId });
+    }
+    if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: outletId });
+    if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: outletId });
+
+    if (!foundItem) {
+      throw createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`);
+    }
+
+    const pricePerQty = foundItem.price || 0;
+    const itemTotal = pricePerQty * item.quantity;
+    serverSubtotal += itemTotal;
+    
+    validatedItems.push({
+      itemId: item.itemId || foundItem._id.toString(),
+      name: item.name,
+      quantity: item.quantity,
+      pricePerQuantity: pricePerQty,
+      price: itemTotal,
+      specialRequest: item.specialRequest
+    });
+  }
+
+  return { validatedItems, serverSubtotal };
+};
+
 const addOrder = async (req, res, next) => {
   try {
     let outletId = req.user.outlet;
@@ -39,48 +82,24 @@ const addOrder = async (req, res, next) => {
       }
     }
 
-    const MenuItem = require("../models/menuItemModel");
-    const InventoryProduct = require("../models/inventoryProductModel");
-
-    let serverSubtotal = 0;
-    const validatedItems = [];
-
     if (!req.body.items || !Array.isArray(req.body.items) || req.body.items.length === 0) {
       return next(createHttpError(400, "Order must contain at least one item."));
     }
 
-    for (const item of req.body.items) {
-      if (!item.name || !item.quantity || item.quantity <= 0) {
-        return next(createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`));
-      }
-
-      let foundItem = null;
-      if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
-        foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: outletId });
-        if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: outletId });
-      }
-      if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: outletId });
-      if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: outletId });
-
-      if (!foundItem) {
-        return next(createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`));
-      }
-
-      const pricePerQty = item.pricePerQuantity || foundItem.price || 0;
-      const itemTotal = pricePerQty * item.quantity;
-      serverSubtotal += itemTotal;
-      validatedItems.push({
-        ...item,
-        pricePerQuantity: pricePerQty,
-        price: itemTotal
-      });
+    let validatedItems, serverSubtotal;
+    try {
+      const result = await resolveOrderItems(req.body.items, outletId);
+      validatedItems = result.validatedItems;
+      serverSubtotal = result.serverSubtotal;
+    } catch (e) {
+      return next(e);
     }
 
     req.body.items = validatedItems;
 
     const discount = req.body.bills?.discount || 0;
-    const taxableAmount = serverSubtotal - discount;
-    const tax = taxableAmount * 0.13;
+    const taxableAmount = Math.max(0, serverSubtotal - discount);
+    const tax = taxableAmount * TAX_RATE;
     const totalWithTax = taxableAmount + tax;
 
     req.body.bills = {
@@ -90,11 +109,16 @@ const addOrder = async (req, res, next) => {
       totalWithTax: totalWithTax
     };
 
-    const order = new Order({
+    const orderData = {
       ...req.body,
-      outlet: outletId,
-      roomNumber: req.body.roomNumber || req.body.roomNo
-    });
+      outlet: outletId
+    };
+    if (req.body.roomNumber) {
+      orderData.roomNumber = req.body.roomNumber;
+    } else if (req.body.roomNo) {
+      orderData.roomNumber = req.body.roomNo;
+    }
+    const order = new Order(orderData);
 
     try {
       await order.save();
@@ -176,6 +200,13 @@ const updateOrder = async (req, res, next) => {
       return next(createHttpError(400, "Invalid id!"));
     }
 
+    const { updateOrderSchema } = require("../utils/validators");
+    const parseResult = updateOrderSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return next(createHttpError(400, parseResult.error.errors.map(e => e.message).join(", ")));
+    }
+    req.body = parseResult.data;
+
     const order = await Order.findById(id);
     if (!order) {
       return next(createHttpError(404, "Order not found!"));
@@ -199,33 +230,12 @@ const updateOrder = async (req, res, next) => {
     const prevStatus = order.orderStatus;
     
     if (req.body.appendItems && req.body.items) {
-        const MenuItem = require("../models/menuItemModel");
-        const InventoryProduct = require("../models/inventoryProductModel");
-
-        const validatedAppendedItems = [];
-        for (const item of req.body.items) {
-            if (!item.name || !item.quantity || item.quantity <= 0) {
-              return next(createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`));
-            }
-
-            let foundItem = null;
-            if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
-                foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: req.user.outlet });
-                if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: req.user.outlet });
-            }
-            if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: req.user.outlet });
-            if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: req.user.outlet });
-
-            if (!foundItem) {
-              return next(createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`));
-            }
-
-            const pricePerQty = item.pricePerQuantity || foundItem.price || 0;
-            validatedAppendedItems.push({
-                ...item,
-                pricePerQuantity: pricePerQty,
-                price: pricePerQty * item.quantity
-            });
+        let validatedAppendedItems;
+        try {
+            const result = await resolveOrderItems(req.body.items, req.user.outlet);
+            validatedAppendedItems = result.validatedItems;
+        } catch (e) {
+            return next(e);
         }
         
         order.items.push(...validatedAppendedItems);
@@ -233,8 +243,8 @@ const updateOrder = async (req, res, next) => {
         // Recalculate bills
         const total = order.items.reduce((sum, item) => sum + (item.pricePerQuantity * item.quantity), 0);
         const discount = order.bills?.discount || 0;
-        const taxableAmount = total - discount;
-        const tax = taxableAmount * 0.13;
+        const taxableAmount = Math.max(0, total - discount);
+        const tax = taxableAmount * TAX_RATE;
         const totalWithTax = taxableAmount + tax;
         order.bills = { total, tax, totalWithTax, discount };
         
@@ -243,42 +253,22 @@ const updateOrder = async (req, res, next) => {
         delete req.body.items;
         delete req.body.bills; // Handled
     } else if (req.body.items) {
-        const MenuItem = require("../models/menuItemModel");
-        const InventoryProduct = require("../models/inventoryProductModel");
-
-        const validatedItems = [];
-        for (const item of req.body.items) {
-            if (!item.name || !item.quantity || item.quantity <= 0) {
-              return next(createHttpError(400, `Invalid item or quantity for item: ${item.name || 'Unknown'}`));
-            }
-
-            let foundItem = null;
-            if (item.itemId && mongoose.Types.ObjectId.isValid(item.itemId)) {
-                foundItem = await MenuItem.findOne({ _id: item.itemId, outlet: req.user.outlet });
-                if (!foundItem) foundItem = await InventoryProduct.findOne({ _id: item.itemId, outlet: req.user.outlet });
-            }
-            if (!foundItem) foundItem = await MenuItem.findOne({ name: item.name, outlet: req.user.outlet });
-            if (!foundItem) foundItem = await InventoryProduct.findOne({ name: item.name, outlet: req.user.outlet });
-
-            if (!foundItem) {
-              return next(createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`));
-            }
-
-            const pricePerQty = item.pricePerQuantity || foundItem.price || 0;
-            validatedItems.push({
-                ...item,
-                pricePerQuantity: pricePerQty,
-                price: pricePerQty * item.quantity
-            });
+        let validatedItems, serverSubtotal;
+        try {
+            const result = await resolveOrderItems(req.body.items, req.user.outlet);
+            validatedItems = result.validatedItems;
+            serverSubtotal = result.serverSubtotal;
+        } catch (e) {
+            return next(e);
         }
         
         req.body.items = validatedItems;
 
         // Recalculate bills for replaced items
-        const total = req.body.items.reduce((sum, item) => sum + (item.pricePerQuantity * item.quantity), 0);
+        const total = serverSubtotal;
         const discount = req.body.bills?.discount !== undefined ? req.body.bills.discount : (order.bills?.discount || 0);
-        const taxableAmount = total - discount;
-        const tax = taxableAmount * 0.13;
+        const taxableAmount = Math.max(0, total - discount);
+        const tax = taxableAmount * TAX_RATE;
         const totalWithTax = taxableAmount + tax;
         req.body.bills = { total, tax, totalWithTax, discount };
     } else if (req.body.bills) {
@@ -331,14 +321,19 @@ const updateOrder = async (req, res, next) => {
            if (menuItem && menuItem.recipe && menuItem.recipe.length > 0) {
                // This is a recipe item (e.g. Chicken Momo)
                for (const rec of menuItem.recipe) {
-                   const ingredient = rec.ingredient;
-                   if (ingredient) {
+                   const ingredientDoc = rec.ingredient;
+                   if (ingredientDoc) {
                        const deductQty = rec.quantity * item.quantity;
-                       ingredient.quantity -= deductQty;
-                       await ingredient.save();
+
+                       // ATOMIC UPDATE
+                       const updatedIngredient = await InventoryProduct.findOneAndUpdate(
+                           { _id: ingredientDoc._id },
+                           { $inc: { quantity: -deductQty } },
+                           { new: true }
+                       );
 
                        await StockMovement.create({
-                           product: ingredient._id,
+                           product: ingredientDoc._id,
                            type: "OUT",
                            quantity: deductQty,
                            notes: `Recipe deduction for ${item.quantity}x ${item.name} in Order #${order._id.toString().slice(-5)}`,
@@ -347,7 +342,7 @@ const updateOrder = async (req, res, next) => {
 
                        const InventoryHistory = require("../models/inventoryHistoryModel");
                        await InventoryHistory.create({
-                           product: ingredient._id,
+                           product: ingredientDoc._id,
                            user: req.user._id,
                            action: "Reduce Stock",
                            quantityChange: -deductQty,
@@ -356,20 +351,23 @@ const updateOrder = async (req, res, next) => {
                            outlet: order.outlet
                        });
 
-                       if (ingredient.quantity <= ingredient.minStockLevel && io) {
-                           io.to(`${order.outlet.toString()}_Owner`).emit("lowStockAlert", ingredient);
+                       if (updatedIngredient && updatedIngredient.quantity <= updatedIngredient.minStockLevel && io) {
+                           io.to(`${order.outlet.toString()}_Owner`).emit("lowStockAlert", updatedIngredient);
                        }
                    }
                }
            } else {
                // Direct inventory item (e.g. Bottled Water)
-               const invProduct = await InventoryProduct.findOne({ name: item.name, outlet: order.outlet });
-               if (invProduct) {
-                   invProduct.quantity -= item.quantity;
-                   await invProduct.save();
+               // ATOMIC UPDATE
+               const updatedProduct = await InventoryProduct.findOneAndUpdate(
+                   { name: item.name, outlet: order.outlet },
+                   { $inc: { quantity: -item.quantity } },
+                   { new: true }
+               );
 
+               if (updatedProduct) {
                    await StockMovement.create({
-                       product: invProduct._id,
+                       product: updatedProduct._id,
                        type: "OUT",
                        quantity: item.quantity,
                        notes: `Order #${order._id.toString().slice(-5)} Completed`,
@@ -378,7 +376,7 @@ const updateOrder = async (req, res, next) => {
                    
                    const InventoryHistory = require("../models/inventoryHistoryModel");
                    await InventoryHistory.create({
-                       product: invProduct._id,
+                       product: updatedProduct._id,
                        user: req.user._id,
                        action: "Reduce Stock",
                        quantityChange: -item.quantity,
@@ -387,12 +385,12 @@ const updateOrder = async (req, res, next) => {
                        outlet: order.outlet
                    });
 
-                   if (invProduct.quantity <= invProduct.minStockLevel && io) {
-                       io.to(`${order.outlet.toString()}_Owner`).emit("lowStockAlert", invProduct);
+                   if (updatedProduct.quantity <= updatedProduct.minStockLevel && io) {
+                       io.to(`${order.outlet.toString()}_Owner`).emit("lowStockAlert", updatedProduct);
                    }
 
                    // Automatic Out of Stock Linkage
-                   if (invProduct.quantity <= 0) {
+                   if (updatedProduct.quantity <= 0) {
                        const updatedMenu = await MenuItem.findOneAndUpdate(
                            { name: item.name, outlet: order.outlet },
                            { isAvailable: false },
@@ -413,11 +411,19 @@ const updateOrder = async (req, res, next) => {
                 status: { $in: ["Checked-in", "Confirmed"] } 
             });
             if (activeRes) {
-                activeRes.financials.restaurantCharges += order.bills.totalWithTax;
-                activeRes.financials.outstanding += order.bills.totalWithTax;
-                await activeRes.save();
+                // ATOMIC UPDATE
+                const updatedRes = await Reservation.findOneAndUpdate(
+                    { _id: activeRes._id },
+                    {
+                        $inc: {
+                            "financials.restaurantCharges": order.bills.totalWithTax,
+                            "financials.outstanding": order.bills.totalWithTax
+                        }
+                    },
+                    { new: true }
+                );
                 
-                if (io) io.to(`${order.outlet.toString()}_Reception`).emit("roomBillUpdated", activeRes);
+                if (io && updatedRes) io.to(`${order.outlet.toString()}_Reception`).emit("roomBillUpdated", updatedRes);
             }
         }
     }

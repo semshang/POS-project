@@ -3,25 +3,17 @@ import * as SecureStore from 'expo-secure-store';
 import NetInfo from '@react-native-community/netinfo';
 import { Platform } from 'react-native';
 
-// Maintain a list of fallback URLs to try
-const FALLBACK_URLS = [
-  'http://192.168.1.158:8000', // Primary / Old IP
-  'http://192.168.1.67:8000'   // Secondary / New IP
-];
+// Use environment variable from Expo, with a fallback for local development if not set
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
-let currentUrlIndex = 0;
-
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || FALLBACK_URLS[0];
+export const getApiBaseUrl = () => BASE_URL;
 
 export const apiClient = axiosLib.create({
-  baseURL: `${FALLBACK_URLS[currentUrlIndex]}/api`,
-  timeout: 10000,
+  baseURL: `${BASE_URL}/api`,
+  timeout: 15000, // Increased timeout slightly for slower networks
 });
 
 apiClient.interceptors.request.use(async (config) => {
-  // Always ensure the request uses the current working base URL
-  config.baseURL = `${FALLBACK_URLS[currentUrlIndex]}/api`;
-  
   const token = await SecureStore.getItemAsync('userToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -34,39 +26,14 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error) => {
-    console.log('[RAW NETWORK ERROR]', 'URL:', error.config?.url, 'Code:', error.code, 'Message:', error.message);
-    const config = error.config;
+    console.log('[NETWORK ERROR]', 'URL:', error.config?.url, 'Message:', error.message);
     
-    // Check if network is disconnected
-    const netState = await NetInfo.fetch();
-    const isNetworkError = !error.response && (netState.isConnected === false || error.message === 'Network Error' || error.code === 'ECONNABORTED');
-
-    // If it's a network error, try the next URL in the fallback list
-    if (isNetworkError && config && !config._retryAttempted) {
-      config._retryAttempted = true;
-      
-      // Move to the next fallback URL
-      currentUrlIndex = (currentUrlIndex + 1) % FALLBACK_URLS.length;
-      console.log(`[NETWORK RETRY] Switching to fallback URL: ${FALLBACK_URLS[currentUrlIndex]}`);
-      
-      // Update default baseURL for future requests
-      apiClient.defaults.baseURL = `${FALLBACK_URLS[currentUrlIndex]}/api`;
-      
-      // Retry the current request with the new baseURL
-      config.baseURL = `${FALLBACK_URLS[currentUrlIndex]}/api`;
-      return apiClient(config);
-    }
-
-    if (isNetworkError) {
-      // Don't silently succeed. Throw a clear error.
-      return Promise.reject(new Error('Connection lost - not saved, please retry'));
-    }
-
-    // Handle 401s centrally if needed
+    // Handle 401s centrally
     if (error.response?.status === 401) {
       await SecureStore.deleteItemAsync('userToken');
-      // Dispatch logout or navigate to auth
+      console.log('[AUTH ERROR] 401 Unauthorized - Token cleared');
     }
+
     return Promise.reject(error);
   }
 );

@@ -57,7 +57,8 @@ const orderSchema = z.object({
   bills: z.object({
     total: z.number().nonnegative(),
     tax: z.number().nonnegative(),
-    totalWithTax: z.number().nonnegative()
+    totalWithTax: z.number().nonnegative(),
+    discount: z.number().nonnegative().optional()
   }),
   items: z.array(z.object({
     itemId: z.string().min(1, { message: "Item ID is required" }),
@@ -69,6 +70,7 @@ const orderSchema = z.object({
   })).min(1, { message: "Order must contain at least one item" }),
   room: objectIdSchema.optional(),
   roomNumber: z.string().optional(),
+  roomNo: z.string().optional(),
   outlet: objectIdSchema.optional(), // Can be derived from user/request
   paymentMethod: z.string().optional(),
   paymentData: z.object({
@@ -79,8 +81,10 @@ const orderSchema = z.object({
   isDelayed: z.boolean().optional(),
   orderDate: z.string().optional(),
   notes: z.string().optional(),
-  clientRequestId: z.string().optional()
+  clientRequestId: z.string().trim().min(1).max(64).optional()
 });
+
+const updateOrderSchema = orderSchema.partial().strict();
 
 const categorySchema = z.object({
   name: z.string().min(2, { message: "Category name must be at least 2 characters long" }),
@@ -294,6 +298,7 @@ module.exports = {
   loginSchema,
   outletSchema,
   orderSchema,
+  updateOrderSchema,
   categorySchema,
   updateCategorySchema,
   menuItemSchema,

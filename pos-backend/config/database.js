@@ -45,3 +45,11 @@ const disconnectDB = async () => {
 
 module.exports = connectDB;
 module.exports.disconnectDB = disconnectDB;
+
+const handleExit = async () => {
+    await disconnectDB();
+    process.exit(0);
+};
+
+process.once("SIGINT", handleExit);
+process.once("SIGTERM", handleExit);

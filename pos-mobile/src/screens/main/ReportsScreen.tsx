@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, TrendingUp, Users, DollarSign, ShoppingBag, FileText, FileSpreadsheet } from 'lucide-react-native';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
-import { apiClient, API_BASE_URL } from '../../api/client';
+import { apiClient, getApiBaseUrl } from '../../api/client';
 import { Card } from '../../components/Card';
 import { Picker } from '@react-native-picker/picker'; 
 import { File, Paths } from 'expo-file-system';
@@ -42,7 +42,7 @@ export const ReportsScreen = ({ navigation }: any) => {
       setExporting(true);
       
       const token = await SecureStore.getItemAsync('userToken');
-      const exportUrl = `${API_BASE_URL}/api/reports/export?type=sales&format=${format}&dateFilter=${dateFilter}`;
+      const exportUrl = `${getApiBaseUrl()}/api/reports/export?type=sales&format=${format}&dateFilter=${dateFilter}`;
       
       const fileName = `Paradise_Inn_Sales_Report_${dateFilter}_${Date.now()}.${format}`;
       const destination = new File(Paths.document, fileName);
