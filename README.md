@@ -1,83 +1,118 @@
-# 🍽️ **Restaurant POS System**  
+﻿# 🏨 Paradise Inn - Restaurant & Resort POS System
 
-A full-featured **Restaurant POS System** built using the **MERN Stack** to streamline restaurant operations, enhance customer experience, and manage orders, payments, and inventory with ease.
-
-## ✨ **Features**
-
-- 🍽️ **Order Management**  
-  Efficiently manage customer orders with real-time updates and status tracking.
-
-- 🪑 **Table Reservations**  
-  Simplify table bookings and manage reservations directly from the POS.
-
-- 🔐 **Authentication**  
-  Secure login and role-based access control for admins, staff, and users.
-
-- 💸 **Payment Integration**  
-  Integrated with **Razorpay** (or other gateways) for seamless online payments.
-
-- 🧾 **Billing & Invoicing**  
-  Automatically generate detailed bills and invoices for every order.
-
-
-## 🏗️ **Tech Stack**
-
-| **Category**             | **Technology**                |
-|--------------------------|-------------------------------|
-| 🖥️ **Frontend**          | React.js, Redux, Tailwind CSS  |
-| 🔙 **Backend**           | Node.js, Express.js           |
-| 🗄️ **Database**          | MongoDB                       |
-| 🔐 **Authentication**    | JWT, bcrypt                   |
-| 💳 **Payment Integration**| Razorpay    |
-| 📊 **State Management**   | Redux Toolkit                 |
-| ⚡ **Data Fetching & Caching** | React Query            |
-| 🔗 **APIs**              | RESTful APIs                   |
-
----
-<br>
-
-## 📺 **YouTube Playlist**
-
-🎬 Follow the complete tutorial series on building this Restaurant POS System on YouTube:  
-👉 [Watch the Playlist](https://www.youtube.com/playlist?list=PL9OdiypqS7Nk0DHnSNFIi8RgEFJCIWB6X)  
-
-## 📁 **Assets**
-
-- 📦 **Project Assets:** [Google Drive](https://drive.google.com/drive/folders/193N-F1jpzyfPCRCLc9wCyaxjYu2K6PC_)
+A comprehensive, full-stack Point of Sale (POS) and Hotel Management System custom-built for **Paradise Inn**. It features a centralized Monorepo architecture containing a Node.js backend, a React web dashboard for administrators, and a React Native mobile application for on-the-floor staff.
 
 ---
 
-## 📋 **Flow Chart for Project Structure**
-
-- 🗺️ **Visualize the Project Structure:** [View Flow Chart](https://app.eraser.io/workspace/IcU1b6EHu9ZyS9JKi0aY?origin=share)
-
----
-
-## 🎨 **Design Inspiration**
-
-- 💡 **UI/UX Design Reference:** [Behance Design](https://www.behance.net/gallery/210280099/Restaurant-POS-System-Point-of-Sale-UIUX-Design)
-
----
-
-## 🖼️ **Project Screenshots**
+## 📱 Mobile App Showcase
 
 <table>
   <tr>
-    <td><img src="https://res.cloudinary.com/amritrajmaurya/image/upload/v1740502772/ibjxvy5o1ikbsdebrjky.png" alt="Screenshot 1" width="300"/></td>
-    <td><img src="https://res.cloudinary.com/amritrajmaurya/image/upload/v1740502773/ietao6dnw6yjsh4f71zn.png" alt="Screenshot 2" width="300"/></td>
+    <td align="center"><b>Admin Dashboard</b></td>
+    <td align="center"><b>Room Grid</b></td>
+    <td align="center"><b>Room Details</b></td>
   </tr>
   <tr>
-    <td><img src="https://res.cloudinary.com/amritrajmaurya/image/upload/v1740502772/vesokdfpa1jb7ytm9abi.png" alt="Screenshot 3" width="300"/></td>
-    <td><img src="https://res.cloudinary.com/amritrajmaurya/image/upload/v1740502772/setoqzhzbwbp9udpri1f.png" alt="Screenshot 4" width="300"/></td>
+    <td><img src="docs/images/dashboard.jpg" alt="Dashboard" width="250"/></td>
+    <td><img src="docs/images/rooms.jpg" alt="Rooms" width="250"/></td>
+    <td><img src="docs/images/room_detail.jpg" alt="Room Detail" width="250"/></td>
   </tr>
   <tr>
-    <td><img src="https://res.cloudinary.com/amritrajmaurya/image/upload/v1740502772/fc4tiwzdoisqwac1j01y.png" alt="Screenshot 5" width="300"/></td>
+    <td align="center"><b>Restaurant Menu</b></td>
+    <td align="center"><b>Live Orders</b></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/menu.jpg" alt="Menu" width="250"/></td>
+    <td><img src="docs/images/orders.jpg" alt="Orders" width="250"/></td>
+    <td></td>
   </tr>
 </table>
 
+---
 
-✨ Feel free to explore, contribute, and enhance the project! 🚀
+## ✨ Features
 
-💡 To contribute, please check out the **CONTRIBUTING.md** for guidelines.
+- **🍔 Restaurant POS**: Digital menu catalog with categories (Alcohol, Hot Drinks, etc.) for quick ordering by waitstaff.
+- **🛏️ Room Management**: Check-in, checkout, and live status tracking (Available, Occupied, Reserved) for resort rooms.
+- **🧾 Live Order Tracking**: Real-time kitchen ticket system tracking orders from "In Progress" to "Ready".
+- **📦 Inventory Management**: Track stock levels of ingredients and beverages.
+- **📊 Reporting**: Generate daily financial reports and calculate total sales + taxes automatically.
+- **🔐 Secure Authentication**: Role-based access control (Admin, Waiter, Kitchen) backed by hardened JWT authentication.
 
-⭐ If you find this project helpful, don't forget to **star** the repository! 🌟
+## 🏗️ Monorepo Architecture
+
+This project is structured as an **NPM Workspace Monorepo**, ensuring all dependencies are centralized and easily installed.
+
+\\\	ext
+SEM-pos/
+├── apps/
+│   ├── backend/    # Node.js, Express, MongoDB REST API
+│   ├── frontend/   # React, Vite, Tailwind CSS Admin Web Dashboard
+│   └── mobile/     # React Native & Expo Mobile App for Staff
+├── docs/           # Documentation and media assets
+└── package.json    # Root workspace configuration
+\\\
+
+## 🛠️ Tech Stack
+
+| **Component** | **Technology** |
+|---------------|----------------|
+| **Mobile App**| React Native, Expo, Redux Toolkit |
+| **Web Panel** | React.js, Vite, Tailwind CSS |
+| **Backend**   | Node.js, Express.js |
+| **Database**  | MongoDB (Mongoose) |
+| **Security**  | JWT Authentication, bcrypt password hashing |
+
+---
+
+## 🚀 Quick Start Guide
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- [MongoDB](https://www.mongodb.com/) running locally on default port \27017\
+- [Expo CLI](https://expo.dev/) (for the mobile app)
+
+### 1. Installation
+Clone the repository and install all dependencies across the entire monorepo with a single command:
+\\\ash
+git clone https://github.com/semshang/POS-project.git
+cd POS-project
+npm install
+\\\
+
+### 2. Environment Variables
+Create a \.env\ file in \pps/backend/\:
+\\\env
+PORT=8000
+MONGODB_URI=mongodb://127.0.0.1:27017/pos-db
+JWT_SECRET=your_super_secret_key_here
+NODE_ENV=development
+\\\
+
+*(Note: The frontend and mobile apps are preconfigured to connect to \http://127.0.0.1:8000\ and \http://192.168.1.70:8000\ respectively).*
+
+### 3. Running the System
+You can start the different parts of the system from the root folder:
+
+- **Start Backend + Web Dashboard simultaneously:**
+  \\\ash
+  npm run dev
+  \\\
+- **Start just the Backend:**
+  \\\ash
+  npm run dev:backend
+  \\\
+- **Start the Mobile App:**
+  \\\ash
+  npm run dev:mobile
+  \\\
+
+### 4. Database Backups
+A custom backup script is included to zip and archive your MongoDB data. Run this daily:
+\\\ash
+npm run backup
+\\\
+
+---
+*Built with ❤️ for Paradise Inn Resort & Restaurant.*
