@@ -4,7 +4,7 @@ const logActivity = require("../utils/activityLogger");
 
 const addCustomer = async (req, res, next) => {
     try {
-        const outletId = req.user.outlet || req.body.outlet;
+        const outletId = req.user.outlet;
         
         const existingCustomer = await Customer.findOne({ phone: req.body.phone, outlet: outletId });
         if (existingCustomer) {

@@ -48,7 +48,7 @@ const getRoleById = async (req, res, next) => {
 
 const addRole = async (req, res, next) => {
     try {
-        const outletId = req.user.outlet || req.body.outlet;
+        const outletId = req.user.outlet;
         const newRole = new Role({
             ...req.body,
             outlet: outletId

@@ -5,6 +5,7 @@ const Role = require("../models/roleModel");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const config = require("../config/config");
+const mongoose = require("mongoose");
 const { OAuth2Client } = require("google-auth-library");
 
 
@@ -220,15 +221,26 @@ const updateStaff = async (req, res, next) => {
         const { id } = req.params;
         const updates = req.body;
         if (updates.password) delete updates.password; // use reset password endpoint
+        if (updates.outlet) delete updates.outlet; // block moving staff between outlets
         
         if (updates.role && req.user.roleName !== 'Owner') {
             return next(createHttpError(403, "Not authorized to modify roles."));
         }
         
-        if (updates.role && typeof updates.role === 'string' && updates.role.length !== 24) {
-            const roleObj = await Role.findOne({ name: updates.role });
+        if (updates.role) {
+            const roleQuery = {
+                $or: [{ outlet: req.user.outlet }, { isSystem: true }]
+            };
+            
+            if (mongoose.Types.ObjectId.isValid(updates.role)) {
+                roleQuery._id = updates.role;
+            } else {
+                roleQuery.name = updates.role;
+            }
+
+            const roleObj = await Role.findOne(roleQuery);
             if (!roleObj) {
-                return next(createHttpError(400, `Role '${updates.role}' not found in database.`));
+                return next(createHttpError(400, `Invalid role provided or role does not belong to your outlet.`));
             }
             updates.role = roleObj._id;
         }

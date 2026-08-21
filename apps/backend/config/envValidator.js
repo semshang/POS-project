@@ -8,8 +8,8 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
-  KHALTI_SECRET_KEY: z.string({ required_error: "KHALTI_SECRET_KEY is required to verify payments securely" }),
-  FONEPAY_SECRET_KEY: z.string({ required_error: "FONEPAY_SECRET_KEY is required to verify payments securely" })
+  KHALTI_SECRET_KEY: z.string().optional(),
+  FONEPAY_SECRET_KEY: z.string().optional()
 });
 
 function validateEnv() {

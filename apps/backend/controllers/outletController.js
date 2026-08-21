@@ -30,7 +30,8 @@ const createOutlet = async (req, res, next) => {
 // Get All Outlets
 const getOutlets = async (req, res, next) => {
   try {
-    const outlets = await Outlet.find();
+    const query = req.user.roleName === 'Admin' ? {} : { _id: req.user.outlet };
+    const outlets = await Outlet.find(query);
     res.status(200).json({ success: true, data: outlets });
   } catch (error) {
     next(error);
@@ -40,6 +41,9 @@ const getOutlets = async (req, res, next) => {
 // Get Outlet by ID
 const getOutletById = async (req, res, next) => {
   try {
+    if (req.user.roleName !== 'Admin' && req.user.outlet?.toString() !== req.params.id) {
+      return next(createHttpError(403, "Not authorized to access this outlet."));
+    }
     const outlet = await Outlet.findById(req.params.id);
     if (!outlet) {
       return next(createHttpError(404, "Outlet not found."));
