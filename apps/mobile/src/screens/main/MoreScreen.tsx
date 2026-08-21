@@ -14,7 +14,7 @@ import { hasAnyPermission } from '../../utils/permissions';
 export const MoreScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
-  const user = useSelector((state: RootState) => state.auth.user);
+  const { user, tenantSettings } = useSelector((state: RootState) => state.auth);
   const roleName = user?.roleName || 'Staff';
   const styles = createStyles(colors);
 
@@ -97,7 +97,7 @@ export const MoreScreen = () => {
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 
-        <Text style={styles.versionText}>Paradise Inn Resort POS v2.0.1</Text>
+        <Text style={styles.versionText}>{tenantSettings?.name || 'POS'} v2.0.1</Text>
       </ScrollView>
     </View>
   );

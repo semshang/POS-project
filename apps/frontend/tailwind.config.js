@@ -9,10 +9,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#073726',
-        primaryDark: '#042016',
+        primary: 'var(--primary-color, #073726)',
+        primaryDark: 'var(--secondary-color, #042016)',
         lightGreen: '#EAF8EE',
-        accent: '#073726',
+        accent: 'var(--primary-color, #073726)',
         
         success: '#34A853',
         successBg: '#EAF8EE',
@@ -49,9 +49,9 @@ export default {
         divider: '#EEF2F7',
         disabled: '#9CA3AF',
 
-        activeIcon: '#073726',
+        activeIcon: 'var(--primary-color, #073726)',
         inactiveIcon: '#9CA3AF',
-        navBar: '#073726',
+        navBar: 'var(--primary-color, #073726)',
         navBarText: '#FFFFFF',
         bottomNav: '#FFFFFF',
         bottomNavInactive: '#9CA3AF',

@@ -93,10 +93,51 @@ const deleteOutlet = async (req, res, next) => {
   }
 };
 
+// Get Outlet Settings (Current Tenant)
+const getOutletSettings = async (req, res, next) => {
+  try {
+    if (!req.user.outlet) {
+      return next(createHttpError(400, "User is not assigned to any outlet."));
+    }
+    const outlet = await Outlet.findById(req.user.outlet);
+    if (!outlet) {
+      return next(createHttpError(404, "Outlet not found."));
+    }
+    res.status(200).json({ success: true, data: { name: outlet.name, ...outlet.settings.toObject() } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Update Outlet Settings
+const updateOutletSettings = async (req, res, next) => {
+  try {
+    if (!req.user.outlet) {
+      return next(createHttpError(400, "User is not assigned to any outlet."));
+    }
+    const outlet = await Outlet.findById(req.user.outlet);
+    if (!outlet) {
+      return next(createHttpError(404, "Outlet not found."));
+    }
+    
+    // Deep merge settings
+    if (req.body.theme) outlet.settings.theme = { ...outlet.settings.theme, ...req.body.theme };
+    if (req.body.branding) outlet.settings.branding = { ...outlet.settings.branding, ...req.body.branding };
+    if (req.body.features) outlet.settings.features = { ...outlet.settings.features, ...req.body.features };
+    
+    await outlet.save();
+    res.status(200).json({ success: true, message: "Settings updated successfully", data: outlet.settings });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createOutlet,
   getOutlets,
   getOutletById,
   updateOutlet,
-  deleteOutlet
+  deleteOutlet,
+  getOutletSettings,
+  updateOutletSettings
 };

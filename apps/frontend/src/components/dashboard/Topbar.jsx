@@ -1,9 +1,11 @@
 import React from "react";
 import { Search, Bell, Calendar, Menu, ChevronDown } from "lucide-react";
 import { useSelector } from "react-redux";
+import { useTenant } from "../../context/TenantContext";
 
 const Topbar = ({ onMenuClick }) => {
   const user = useSelector((state) => state.user);
+  const { settings: tenant } = useTenant();
 
   return (
     <header className="flex items-center justify-between py-4 px-6 bg-primary sticky top-0 z-20 shadow-md">
@@ -48,7 +50,11 @@ const Topbar = ({ onMenuClick }) => {
 
         {/* Top Right Logo */}
         <div className="h-12 w-44 rounded-xl flex items-center justify-center overflow-hidden px-1 ml-2">
-           <img src="/PARADISE INN.png" alt="Paradise Inn Logo" className="w-full h-full object-contain mix-blend-screen scale-[1.7]" />
+          {tenant?.settings?.branding?.logoUrl ? (
+            <img src={tenant.settings.branding.logoUrl} alt="Logo" className="w-full h-full object-contain mix-blend-screen scale-[1.7]" />
+          ) : (
+            <span className="text-white font-bold">{tenant?.name}</span>
+          )}
         </div>
       </div>
     </header>

@@ -12,6 +12,7 @@ import { Loader2, Settings, TrendingUp, ClipboardList, BedDouble, PieChart, Arro
 import { io } from "socket.io-client";
 import { useSelector } from "react-redux";
 import Card from "../components/shared/Card";
+import { useTenant } from "../context/TenantContext";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -26,6 +27,7 @@ const itemVariants = {
 const Dashboard = () => {
   const [period, setPeriod] = useState("today");
   const user = useSelector((state) => state.user);
+  const { settings: tenant } = useTenant();
 
   useEffect(() => {
     document.title = "POS | Admin Dashboard";
@@ -104,7 +106,9 @@ const Dashboard = () => {
             <h1 className="text-white text-h1">{user?.name || 'Resort Admin'}</h1>
           </div>
           <div>
-            <img src="/logo.png" alt="Paradise Inn" className="h-[110px] object-contain scale-[1.5] transform translate-x-2" />
+            {tenant?.settings?.branding?.logoUrl && (
+              <img src={tenant.settings.branding.logoUrl} alt="Logo" className="h-[110px] object-contain scale-[1.5] transform translate-x-2" />
+            )}
           </div>
         </div>
       </div>

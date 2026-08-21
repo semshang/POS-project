@@ -37,7 +37,10 @@ const getRoleById = async (req, res, next) => {
         const { id } = req.params;
         if (!mongoose.Types.ObjectId.isValid(id)) return next(createHttpError(400, "Invalid id!"));
 
-        const role = await Role.findById(id);
+        const role = await Role.findOne({
+            _id: id,
+            $or: [{ outlet: req.user.outlet }, { isSystem: true }]
+        });
         if (!role) return next(createHttpError(404, "Role not found!"));
 
         res.status(200).json({ success: true, data: role });

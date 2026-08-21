@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 
 const Auth = () => {
   useEffect(() => {
-    document.title = "Paradise Inn | Login";
+    document.title = "POS | Login";
   }, []);
 
   return (
@@ -19,14 +19,13 @@ const Auth = () => {
           transition={{ duration: 0.8 }}
           className="w-full flex flex-col items-center mb-10"
         >
-          <img 
-            src="/PARADISE INN.png" 
-            alt="Paradise Inn Logo" 
-            className="w-full max-w-[280px] h-auto object-contain mix-blend-screen scale-110 mb-4" 
-          />
+          {/* Logo can be generic platform logo or null */}
+          <div className="w-[120px] h-[120px] bg-primary/20 rounded-full flex items-center justify-center mb-6">
+            <span className="text-4xl text-primary font-bold">POS</span>
+          </div>
           <h2 className="text-h3 text-white font-normal mb-1">Welcome to</h2>
-          <h1 className="text-[32px] font-bold text-white leading-tight text-center">Paradise Inn<br/>Kulekhani Resort</h1>
-          <p className="text-body2 text-white/80 mt-3">Hospitality. Comfort. Paradise.</p>
+          <h1 className="text-[32px] font-bold text-white leading-tight text-center">Multi-Tenant<br/>POS System</h1>
+          <p className="text-body2 text-white/80 mt-3">Please sign in to access your resort.</p>
         </motion.div>
 
         <motion.div
@@ -47,10 +46,10 @@ const Auth = () => {
         >
           <div className="flex items-center w-full mb-6">
             <div className="flex-1 h-[1px] bg-white/10"></div>
-            <span className="px-4 text-[10px] text-white/50 tracking-widest uppercase">PARADISE INN KULEKHANI</span>
+            <span className="px-4 text-[10px] text-white/50 tracking-widest uppercase">SECURE LOGIN</span>
             <div className="flex-1 h-[1px] bg-white/10"></div>
           </div>
-          <p className="text-[11px] text-white/50 mb-1">© 2024 Paradise Inn Kulekhani Pvt. Ltd.</p>
+          <p className="text-[11px] text-white/50 mb-1">© 2024 Point of Sale Platform</p>
           <p className="text-[11px] text-white/50">All rights reserved.</p>
         </motion.div>
 

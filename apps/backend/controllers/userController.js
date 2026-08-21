@@ -12,7 +12,7 @@ const { OAuth2Client } = require("google-auth-library");
 const register = async (req, res, next) => {
     try {
         const { 
-            name, phone, email, password, username, role, outlet,
+            name, phone, email, password, username, role,
             profilePicture, gender, dateOfBirth, address, emergencyContact,
             department, monthlySalary, joiningDate, workingHours, shiftTimings
         } = req.body;
@@ -22,25 +22,34 @@ const register = async (req, res, next) => {
             return next(createHttpError(400, "User with this email or username already exists!"));
         }
 
-        let roleId = role;
-        // If role is a string (e.g. from frontend register), lookup its ObjectId
-        if (typeof role === 'string' && role.length !== 24) {
-            const roleObj = await Role.findOne({ name: role });
-            if (!roleObj) {
-                return next(createHttpError(400, `Role '${role}' not found in database.`));
-            }
-            roleId = roleObj._id;
+        if (!req.user.outlet) {
+            return next(createHttpError(400, "User is not assigned to an outlet."));
+        }
+
+        // A tenant administrator may create staff only in their own outlet and
+        // may assign only roles from that outlet (or a shared system role).
+        const roleQuery = {
+            $or: [{ outlet: req.user.outlet }, { isSystem: true }]
+        };
+        if (mongoose.Types.ObjectId.isValid(role)) {
+            roleQuery._id = role;
+        } else {
+            roleQuery.name = role;
+        }
+        const roleObj = await Role.findOne(roleQuery);
+        if (!roleObj) {
+            return next(createHttpError(400, "Role not found or not authorized for this outlet."));
         }
 
         const newUser = new User({ 
-            name, phone, email, password, username, role: roleId, outlet: outlet || null,
+            name, phone, email, password, username, role: roleObj._id, outlet: req.user.outlet,
             profilePicture, gender, dateOfBirth, address, emergencyContact,
             department, monthlySalary, joiningDate, workingHours, shiftTimings
         });
         await newUser.save();
 
         if (req.app.get("io")) {
-            const outletId = outlet || 'global';
+            const outletId = req.user.outlet;
             req.app.get("io").to(outletId.toString()).emit("staffUpdated", newUser);
         }
 

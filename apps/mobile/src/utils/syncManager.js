@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { Platform } from 'react-native';
 
+import { store } from '../store';
+
 const OFFLINE_ORDERS_KEY = '@offline_orders';
 const OFFLINE_RESERVATIONS_KEY = '@offline_reservations';
 
@@ -10,8 +12,13 @@ export const saveOrderOffline = async (orderData) => {
     const existingOrdersStr = await AsyncStorage.getItem(OFFLINE_ORDERS_KEY);
     const existingOrders = existingOrdersStr ? JSON.parse(existingOrdersStr) : [];
     
+    // Inject the current tenant's ID for tenant isolation hygiene
+    const state = store.getState();
+    const currentTenantId = state.auth.user?.outlet;
+
     existingOrders.push({
       ...orderData,
+      resort_id: currentTenantId,
       _offlineId: Date.now().toString(),
       savedAt: new Date().toISOString()
     });

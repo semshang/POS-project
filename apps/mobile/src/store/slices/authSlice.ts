@@ -19,6 +19,7 @@ interface AuthState {
   loading: boolean;
   error: string | null;
   isInitialized: boolean;
+  tenantSettings: any | null;
 }
 
 const initialState: AuthState = {
@@ -28,6 +29,7 @@ const initialState: AuthState = {
   loading: false,
   error: null,
   isInitialized: false,
+  tenantSettings: null,
 };
 
 export const login = createAsyncThunk(
@@ -40,7 +42,12 @@ export const login = createAsyncThunk(
       const user = response.data.data;
       const token = response.data.token || 'cookie-session-active';
       await SecureStore.setItemAsync('userToken', String(token));
-      return { user, token };
+
+      // Fetch tenant settings
+      const settingsRes = await apiClient.get('/outlet/settings');
+      const tenantSettings = settingsRes.data.data;
+
+      return { user, token, tenantSettings };
     } catch (error: any) {
       console.log("Login Error:", error);
       let message = error.response?.data?.message || error.message || 'Login failed';
@@ -62,7 +69,11 @@ export const restoreToken = createAsyncThunk(
       // Validate token by fetching user data
       const response = await apiClient.get('/user');
       const user = response.data.data;
-      return { user, token };
+      
+      const settingsRes = await apiClient.get('/outlet/settings');
+      const tenantSettings = settingsRes.data.data;
+
+      return { user, token, tenantSettings };
     } catch (error: any) {
       await SecureStore.deleteItemAsync('userToken');
       return rejectWithValue(error.message || 'Session expired');
@@ -118,6 +129,7 @@ const authSlice = createSlice({
       state.isAuthenticated = true;
       state.user = action.payload.user;
       state.token = action.payload.token;
+      state.tenantSettings = action.payload.tenantSettings;
     });
     builder.addCase(login.rejected, (state, action) => {
       state.loading = false;
@@ -133,6 +145,7 @@ const authSlice = createSlice({
       state.isAuthenticated = true;
       state.user = action.payload.user;
       state.token = action.payload.token;
+      state.tenantSettings = action.payload.tenantSettings;
       state.isInitialized = true;
     });
     builder.addCase(restoreToken.rejected, (state) => {

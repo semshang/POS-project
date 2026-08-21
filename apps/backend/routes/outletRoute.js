@@ -8,7 +8,9 @@ const {
   getOutlets,
   getOutletById,
   updateOutlet,
-  deleteOutlet
+  deleteOutlet,
+  getOutletSettings,
+  updateOutletSettings
 } = require("../controllers/outletController");
 
 const router = express.Router();
@@ -19,6 +21,10 @@ router.use(isVerifiedUser);
 router.route("/")
   .get(getOutlets)
   .post(checkRole(["Owner", "Admin"]), validateBody(outletSchema), createOutlet);
+
+router.route("/settings")
+  .get(getOutletSettings)
+  .put(checkRole(["Owner", "Admin"]), updateOutletSettings);
 
 router.route("/:id")
   .get(getOutletById)

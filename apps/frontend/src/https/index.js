@@ -103,3 +103,4 @@ export const exportReportAPI = (type, format, dateFilter) => {
     responseType: 'blob',
   });
 };
+export const getOutletSettings = () => axiosWrapper.get("/api/outlet/settings");

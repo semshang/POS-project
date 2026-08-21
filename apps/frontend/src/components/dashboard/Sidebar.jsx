@@ -22,6 +22,7 @@ import {
 import { logout } from "../../https/index";
 import store from "../../redux/store";
 import { removeUser } from "../../redux/slices/userSlice";
+import { useTenant } from "../../context/TenantContext";
 
 const mainNavItems = [
   { label: "Home", path: "/dashboard", icon: Home },
@@ -45,6 +46,7 @@ const moreNavItems = [
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
   const location = useLocation();
+  const { settings: tenant } = useTenant();
 
   const renderNavGroup = (items, title) => (
     <div className="mb-6">
@@ -93,12 +95,15 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
             <X size={20} />
           </button>
           <div className="w-full px-6 h-28 flex items-center justify-center bg-transparent mb-2">
-            <img src="/PARADISE INN.png" alt="Paradise Inn Logo" className="w-full h-full object-contain mix-blend-screen scale-[1.6]" />
+            {tenant?.settings?.branding?.logoUrl ? (
+              <img src={tenant.settings.branding.logoUrl} alt="Logo" className="w-full h-full object-contain mix-blend-screen scale-[1.6]" />
+            ) : (
+              <span className="text-lg font-bold text-white tracking-wider">{tenant?.name || "POS"}</span>
+            )}
           </div>
         </div>
 
       {/* Navigation */}
-      {/* TODO: gate nav items by permission, see pos-mobile hasAnyPermission */}
       <nav className="flex-1 px-4 py-4">
         {renderNavGroup(mainNavItems, "Main Menu")}
         {renderNavGroup(moreNavItems, "More")}
@@ -110,7 +115,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
            {/* Decorative background image placeholder */}
            <div className="absolute inset-0 opacity-20 bg-gradient-to-b from-transparent to-black/80 pointer-events-none"></div>
            <div className="relative z-10">
-              <h4 className="font-semibold text-sm mb-1">Paradise Inn Kulekhani</h4>
+              <h4 className="font-semibold text-sm mb-1">{tenant?.name || "System"}</h4>
               <p className="text-[10px] text-white/60">Hospitality. Comfort. Paradise.</p>
            </div>
         </div>
