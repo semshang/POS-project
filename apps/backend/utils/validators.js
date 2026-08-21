@@ -85,7 +85,27 @@ const orderSchema = z.object({
   clientRequestId: z.string().trim().min(1).max(64).optional()
 });
 
-const updateOrderSchema = orderSchema.partial().strict();
+// updateOrderSchema deliberately accepts `payments` (the settlement REQUEST —
+// method only; amount is accepted but ignored, the server always computes it)
+// and `paymentStatus` (accepted so legacy clients don't 400, but always
+// stripped and ignored server-side: only a successful Payment record may set
+// an order Paid). `appendItems` is used by the mobile app when adding items
+// to a running order.
+const updateOrderSchema = orderSchema.partial().extend({
+  payments: z.array(z.object({
+    method: z.string().min(1, { message: "Payment method is required" }),
+    amount: z.number().nonnegative().optional()
+  })).optional(),
+  paymentStatus: z.string().optional(),
+  appendItems: z.boolean().optional()
+}).strict();
+
+// Cash settlement request: the order id (and optional idempotency key) only.
+// The amount is never accepted from the client.
+const cashPaymentSchema = z.object({
+  orderId: objectIdSchema,
+  clientRequestId: z.string().trim().min(1).max(64).optional()
+}).strict();
 
 const categorySchema = z.object({
   name: z.string().min(2, { message: "Category name must be at least 2 characters long" }),
@@ -294,6 +314,7 @@ module.exports = {
   outletSchema,
   orderSchema,
   updateOrderSchema,
+  cashPaymentSchema,
   categorySchema,
   updateCategorySchema,
   menuItemSchema,

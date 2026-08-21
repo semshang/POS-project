@@ -61,41 +61,44 @@ const getDashboardReports = async (req, res, next) => {
     const completedOrders = orders.filter(o => o.orderStatus === 'Completed').length;
     const cancelledOrders = orders.filter(o => o.orderStatus === 'Cancelled').length;
     
+    // Revenue and payment breakdown come from authoritative Payment records
+    // — never from client-declared order flags.
+    const Payment = require('../models/paymentModel');
+    const completedPayments = await Payment.find({
+      outlet: filter.outlet,
+      status: 'Completed',
+      createdAt: { $gte: start, $lte: end },
+    });
+
     let totalRevenue = 0;
     let totalTaxes = 0;
     let totalDiscounts = 0;
-    
+
     orders.forEach(o => {
       if (o.orderStatus !== 'Cancelled') {
-        totalRevenue += (o.bills?.totalWithTax || 0);
         totalTaxes += (o.bills?.taxAmount || 0);
         totalDiscounts += (o.bills?.discountAmount || 0);
       }
     });
 
-    const averageOrderValue = completedOrders > 0 ? (totalRevenue / completedOrders).toFixed(2) : 0;
-
-    // Payment Breakdown
     const payments = { Total: 0 };
-    orders.forEach(o => {
-      if (o.orderStatus === 'Completed' && o.payments && o.payments.length > 0) {
-        o.payments.forEach(p => {
-          const methodName = p.method || 'Unknown';
-          payments[methodName] = (payments[methodName] || 0) + p.amount;
-          payments.Total += p.amount;
-        });
-      }
+    completedPayments.forEach(p => {
+      const amount = (p.amount || 0);
+      totalRevenue += amount;
+      const methodName = p.method || 'Unknown';
+      payments[methodName] = (payments[methodName] || 0) + amount;
+      payments.Total += amount;
     });
+
+    const averageOrderValue = completedOrders > 0 ? (totalRevenue / completedOrders).toFixed(2) : 0;
 
     // Generate chart data (Sales Trend)
     const chartData = {};
     if (dateFilter === 'today' || dateFilter === 'yesterday') {
       for (let i = 0; i < 24; i++) chartData[`${i.toString().padStart(2, '0')}:00`] = 0;
-      orders.forEach(o => {
-        if (o.orderStatus !== 'Cancelled') {
-          const hr = new Date(o.orderDate).getHours().toString().padStart(2, '0') + ':00';
-          chartData[hr] += (o.bills?.totalWithTax || 0);
-        }
+      completedPayments.forEach(p => {
+        const hr = new Date(p.createdAt).getHours().toString().padStart(2, '0') + ':00';
+        chartData[hr] += (p.amount || 0);
       });
     } else {
       let d = new Date(start);
@@ -103,11 +106,9 @@ const getDashboardReports = async (req, res, next) => {
         chartData[d.toISOString().split('T')[0]] = 0;
         d.setDate(d.getDate() + 1);
       }
-      orders.forEach(o => {
-        if (o.orderStatus !== 'Cancelled') {
-          const dStr = new Date(o.orderDate).toISOString().split('T')[0];
-          if(chartData[dStr] !== undefined) chartData[dStr] += (o.bills?.totalWithTax || 0);
-        }
+      completedPayments.forEach(p => {
+        const dStr = new Date(p.createdAt).toISOString().split('T')[0];
+        if(chartData[dStr] !== undefined) chartData[dStr] += (p.amount || 0);
       });
     }
 
@@ -162,25 +163,31 @@ const getExportReport = async (req, res, next) => {
         const availableCount = totalRooms - occupiedCount;
         const occupancyRate = totalRooms > 0 ? Math.round((occupiedCount / totalRooms) * 100) : 0;
 
+        // Revenue and payment breakdown come from authoritative Payment
+        // records — never from client-declared order flags.
+        const Payment = require('../models/paymentModel');
+        const completedPayments = await Payment.find({
+          outlet: filter.outlet,
+          status: 'Completed',
+          createdAt: { $gte: start, $lte: end },
+        });
+
         let totalRevenue = 0, completed = 0, pending = 0, cancelled = 0;
         let paymentBreakdown = { Cash: 0, eSewa: 0, Khalti: 0, FonePay: 0, 'Room Bill': 0, Card: 0 };
         let itemMap = {};
-        
+
+        completedPayments.forEach(p => {
+            const amount = (p.amount || 0);
+            totalRevenue += amount;
+            const pMethod = p.method || 'Unknown';
+            if (paymentBreakdown[pMethod] === undefined) paymentBreakdown[pMethod] = 0;
+            paymentBreakdown[pMethod] += amount;
+        });
+
         orders.forEach(o => {
             if (o.orderStatus === 'Completed' || o.orderStatus === 'Paid') completed++;
             else if (o.orderStatus === 'Cancelled') cancelled++;
             else pending++;
-
-            if (o.orderStatus !== 'Cancelled') {
-                totalRevenue += (o.bills?.totalWithTax || 0);
-                
-                let pMethod = o.paymentMethod || 'Cash';
-                if (o.payments && o.payments.length > 0) {
-                   pMethod = o.payments[0].method || pMethod;
-                }
-                if (paymentBreakdown[pMethod] === undefined) paymentBreakdown[pMethod] = 0;
-                paymentBreakdown[pMethod] += (o.bills?.totalWithTax || 0);
-            }
 
             if (o.items) {
                o.items.forEach(item => {
@@ -312,30 +319,41 @@ const getExportReport = async (req, res, next) => {
         let totalSales = 0;
         let cashTotal = 0;
         let onlineTotal = 0;
-        
+
         let cashOrders = [];
         let onlineOrders = [];
-        
+
+        // Money totals come from authoritative Payment records.
+        const Payment = require('../models/paymentModel');
+        const completedPayments = await Payment.find({
+          outlet: filter.outlet,
+          status: 'Completed',
+          createdAt: { $gte: start, $lte: end },
+        });
+        completedPayments.forEach(p => {
+            const amount = (p.amount || 0);
+            totalSales += amount;
+            if ((p.method || '').toLowerCase() === 'cash') {
+                cashTotal += amount;
+            } else {
+                onlineTotal += amount;
+            }
+        });
+
         // STRICT FILTERING: orderType = Room Service, paymentStatus = Paid
         const validOrders = orders.filter(o => o.orderType === 'Room Service' && o.paymentStatus === 'Paid');
-        
+
         validOrders.forEach(o => {
-            totalSales += (o.bills?.totalWithTax || 0);
-            
-            // Determine exact payment method (only settled orders make it here due to paymentStatus: Paid)
+            // Determine display method for the table
             let method = o.paymentMethod || 'Cash';
             if (o.payments && o.payments.length > 0) {
                 method = o.payments[0].method || method;
             }
-            
-            // Override the raw method name for display consistency
             o._computedMethod = method;
 
             if (method.toLowerCase() === 'cash') {
-                cashTotal += (o.bills?.totalWithTax || 0);
                 cashOrders.push(o);
             } else {
-                onlineTotal += (o.bills?.totalWithTax || 0);
                 onlineOrders.push(o);
             }
         });

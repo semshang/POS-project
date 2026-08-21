@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Edit, Trash2, ArrowUpRight, ArrowDownRight, History, Package } from 'lucide-react-native';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
-import { apiClient } from '../../api/client';
+import { apiClient, assetUrl } from '../../api/client';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { hasAnyPermission } from '../../utils/permissions';
@@ -94,7 +94,7 @@ export const InventoryDetailScreen = ({ route, navigation }: any) => {
         <View style={styles.card}>
           <View style={styles.imageHeaderContainer}>
             {product.image ? (
-              <Image source={{ uri: `http://10.0.2.2:5000${product.image}` }} style={styles.detailImage} />
+              <Image source={{ uri: assetUrl(product.image) }} style={styles.detailImage} />
             ) : (
               <View style={styles.detailImagePlaceholder}>
                 <Package size={40} color={colors.subtext} />

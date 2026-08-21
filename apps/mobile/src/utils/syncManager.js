@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
-import { Platform } from 'react-native';
 
 import { store } from '../store';
+import { apiClient } from '../api/client';
+import { generateUUID } from './uuid';
 
 const OFFLINE_ORDERS_KEY = '@offline_orders';
 const OFFLINE_RESERVATIONS_KEY = '@offline_reservations';
@@ -11,13 +12,16 @@ export const saveOrderOffline = async (orderData) => {
   try {
     const existingOrdersStr = await AsyncStorage.getItem(OFFLINE_ORDERS_KEY);
     const existingOrders = existingOrdersStr ? JSON.parse(existingOrdersStr) : [];
-    
+
     // Inject the current tenant's ID for tenant isolation hygiene
     const state = store.getState();
     const currentTenantId = state.auth.user?.outlet;
 
     existingOrders.push({
       ...orderData,
+      // Stable idempotency key: retries of this queued order can never
+      // create duplicates server-side (backend dedupes on clientRequestId).
+      clientRequestId: orderData.clientRequestId || generateUUID(),
       resort_id: currentTenantId,
       _offlineId: Date.now().toString(),
       savedAt: new Date().toISOString()
@@ -40,18 +44,12 @@ export const syncOfflineOrders = async () => {
 
     const existingOrdersStr = await AsyncStorage.getItem(OFFLINE_ORDERS_KEY);
     if (!existingOrdersStr) return;
-    
+
     const existingOrders = JSON.parse(existingOrdersStr);
     if (existingOrders.length === 0) return;
 
     console.log(`Starting sync for ${existingOrders.length} offline orders...`);
     const failedOrders = [];
-
-    const token = await AsyncStorage.getItem('accessToken');
-    
-    // For local development, assuming the API URL is defined via env variables.
-    // Replace with your actual backend URL or use the global axios/api instance if available.
-    const API_URL = 'http://192.168.1.70:8000/api';
 
     for (const order of existingOrders) {
       try {
@@ -59,21 +57,12 @@ export const syncOfflineOrders = async () => {
         delete orderPayload._offlineId;
         delete orderPayload.savedAt;
 
-        const response = await fetch(`${API_URL}/order`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify(orderPayload)
-        });
-
-        if (!response.ok) {
-          throw new Error(`Sync failed with status: ${response.status}`);
-        }
+        // Uses the centralized apiClient: base URL from EXPO_PUBLIC_API_URL
+        // and the Bearer token from SecureStore via its request interceptor.
+        await apiClient.post('/order', orderPayload);
         console.log(`Successfully synced offline order: ${order._offlineId}`);
       } catch (err) {
-        console.error(`Failed to sync order ${order._offlineId}:`, err);
+        console.error(`Failed to sync order ${order._offlineId}:`, err?.message || err);
         failedOrders.push(order);
       }
     }
@@ -84,7 +73,7 @@ export const syncOfflineOrders = async () => {
     } else {
        console.log('Sync failed for all orders.');
     }
-    
+
   } catch (error) {
     console.error('Error during offline sync:', error);
   }
@@ -94,7 +83,7 @@ export const saveReservationActionOffline = async (actionData) => {
   try {
     const existingActionsStr = await AsyncStorage.getItem(OFFLINE_RESERVATIONS_KEY);
     const existingActions = existingActionsStr ? JSON.parse(existingActionsStr) : [];
-    
+
     existingActions.push({
       ...actionData,
       _offlineId: Date.now().toString(),
@@ -115,34 +104,22 @@ export const syncOfflineReservations = async () => {
 
     const existingActionsStr = await AsyncStorage.getItem(OFFLINE_RESERVATIONS_KEY);
     if (!existingActionsStr) return;
-    
+
     const existingActions = JSON.parse(existingActionsStr);
     if (existingActions.length === 0) return;
 
     console.log(`Starting sync for ${existingActions.length} offline reservation actions...`);
     const failedActions = [];
-    const token = await AsyncStorage.getItem('accessToken');
-    const API_URL = 'http://192.168.1.70:8000/api';
 
     for (const action of existingActions) {
       try {
         const { reservationId, actionType, _offlineId, savedAt, ...payload } = action;
 
-        const response = await fetch(`${API_URL}/reservation/${reservationId}/${actionType}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify(payload || {})
-        });
-
-        if (!response.ok) {
-          throw new Error(`Sync failed with status: ${response.status}`);
-        }
+        // Uses the centralized apiClient (same base URL and token as the app).
+        await apiClient.put(`/reservation/${reservationId}/${actionType}`, payload || {});
         console.log(`Successfully synced offline reservation action: ${action._offlineId}`);
       } catch (err) {
-        console.error(`Failed to sync reservation action ${action._offlineId}:`, err);
+        console.error(`Failed to sync offline reservation action ${action._offlineId}:`, err?.message || err);
         failedActions.push(action);
       }
     }

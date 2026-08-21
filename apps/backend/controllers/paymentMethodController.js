@@ -19,7 +19,12 @@ const ensureCashExists = async (outletId) => {
 
 exports.getPaymentMethods = catchAsync(async (req, res, next) => {
     const outletId = req.user.outlet;
-    
+    if (!outletId) {
+        // Operational users must belong to an outlet — an outlet-less user
+        // must never fall through to an unscoped (cross-tenant) query.
+        return next(new CustomError("User is not assigned to any outlet.", 403));
+    }
+
     // Ensure cash exists for this outlet
     await ensureCashExists(outletId);
 
@@ -40,7 +45,10 @@ exports.getPaymentMethods = catchAsync(async (req, res, next) => {
 
 exports.addPaymentMethod = catchAsync(async (req, res, next) => {
     const outletId = req.user.outlet;
-    
+    if (!outletId) {
+        return next(new CustomError("User is not assigned to any outlet.", 403));
+    }
+
     let qrImage = "";
     if (req.file) {
         qrImage = `/uploads/payments/${outletId}/${req.file.filename}`;
@@ -68,6 +76,9 @@ exports.addPaymentMethod = catchAsync(async (req, res, next) => {
 exports.updatePaymentMethod = catchAsync(async (req, res, next) => {
     const { id } = req.params;
     const outletId = req.user.outlet;
+    if (!outletId) {
+        return next(new CustomError("User is not assigned to any outlet.", 403));
+    }
 
     const method = await PaymentMethod.findOne({ _id: id, outlet: outletId });
     if (!method) {
@@ -109,9 +120,12 @@ exports.updatePaymentMethod = catchAsync(async (req, res, next) => {
 exports.deletePaymentMethod = catchAsync(async (req, res, next) => {
     const { id } = req.params;
     const outletId = req.user.outlet;
+    if (!outletId) {
+        return next(new CustomError("User is not assigned to any outlet.", 403));
+    }
 
     const method = await PaymentMethod.findOne({ _id: id, outlet: outletId });
-    
+
     if (!method) {
         return next(new CustomError("Payment method not found", 404));
     }

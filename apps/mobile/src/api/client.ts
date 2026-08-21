@@ -1,12 +1,20 @@
 import axiosLib from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import NetInfo from '@react-native-community/netinfo';
-import { Platform } from 'react-native';
 
-// Hardcoding the local IP because EAS cloud builds often drop .env variables
-const BASE_URL = 'http://192.168.1.70:8000';
+// Single source of truth for the API origin. Configure via EXPO_PUBLIC_API_URL
+// in apps/mobile/.env (inlined at bundle time by Expo). There is deliberately
+// no hardcoded host in app code — dev LAN IPs belong in .env, never in source.
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 
 export const getApiBaseUrl = () => BASE_URL;
+
+// Builds a full URL for server-hosted assets (e.g. uploaded images stored as
+// relative paths like "/uploads/menu/x.jpeg").
+export const assetUrl = (path?: string | null): string | undefined => {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+};
 
 export const apiClient = axiosLib.create({
   baseURL: `${BASE_URL}/api`,
@@ -27,7 +35,7 @@ apiClient.interceptors.response.use(
   },
   async (error) => {
     console.log('[NETWORK ERROR]', 'URL:', error.config?.url, 'Message:', error.message);
-    
+
     // Handle 401s centrally
     if (error.response?.status === 401) {
       await SecureStore.deleteItemAsync('userToken');

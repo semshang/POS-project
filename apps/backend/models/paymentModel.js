@@ -1,57 +1,55 @@
 const mongoose = require("mongoose");
 
+// Authoritative payment records. Amounts are always computed by the server
+// from the order's bills; clients can only request a settlement, never
+// declare one. Online gateway methods are deliberately excluded from the
+// enum until server-side gateway verification exists.
 const paymentSchema = new mongoose.Schema(
     {
-        paymentId: {
-            type: String,
-            trim: true,
+        order: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Order",
             required: true,
-            unique: true,
         },
-
-        orderId: {
-            type: String,
-            trim: true,
+        outlet: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Outlet",
+            required: true,
         },
-
         amount: {
             type: Number,
             required: true,
             min: 0,
         },
-
         currency: {
             type: String,
-            trim: true,
-            default: "INR",
+            default: "NPR",
         },
-
-        status: {
-            type: String,
-            trim: true,
-            required: true,
-        },
-
         method: {
             type: String,
-            trim: true,
+            enum: ["Cash", "Room Bill"],
             required: true,
         },
-
-        email: {
+        status: {
+            type: String,
+            enum: ["Completed", "Void"],
+            default: "Completed",
+            required: true,
+        },
+        createdBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+        notes: {
             type: String,
             trim: true,
-            lowercase: true,
         },
-
-        contact: {
+        clientRequestId: {
             type: String,
             trim: true,
-        },
-
-        createdAt: {
-            type: Date,
-            default: Date.now,
+            minlength: 1,
+            maxlength: 64,
         },
     },
     {
@@ -59,8 +57,14 @@ const paymentSchema = new mongoose.Schema(
     }
 );
 
-paymentSchema.index({ orderId: 1 });
-paymentSchema.index({ createdAt: -1 });
+paymentSchema.index({ order: 1, status: 1 });
+paymentSchema.index({ outlet: 1, createdAt: -1 });
+// Idempotency: a retried settlement with the same clientRequestId must never
+// create a second payment for the same outlet.
+paymentSchema.index(
+    { outlet: 1, clientRequestId: 1 },
+    { unique: true, partialFilterExpression: { clientRequestId: { $exists: true, $type: "string" } } }
+);
 
 const Payment = mongoose.model("Payment", paymentSchema);
 

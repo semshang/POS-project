@@ -181,24 +181,37 @@ const updateReservation = async (req, res, next) => {
           const targetRoomStatus = req.body.roomStatusAfterCheckout || "Cleaning Required";
           const updatedRoom = await Room.findByIdAndUpdate(updatedReservation.room, { status: targetRoomStatus, currentReservation: null }, updateOptions);
           
-          // Fix: When checking out, mark all associated Room Bill orders as Paid with the checkout payment method
+          // On checkout, settle all associated Room Bill orders through the
+          // server-authoritative payment service so each one gets a persisted
+          // Payment record (amount always computed from the order's bills).
           const Order = require("../models/orderModel");
-          let orderQuery = Order.find({ 
-              room: updatedReservation.room, 
-              paymentMethod: "Room Bill", 
-              paymentStatus: { $ne: "Paid" } 
+          const { settleOrderPayment, SETTLEABLE_METHODS } = require("../services/orderPaymentService");
+          let orderQuery = Order.find({
+              room: updatedReservation.room,
+              paymentMethod: "Room Bill",
+              paymentStatus: { $ne: "Paid" }
           });
           if (session) orderQuery = orderQuery.session(session);
           const roomOrders = await orderQuery;
-          
+
+          const checkoutMethod =
+              req.body.payments && req.body.payments[0] && SETTLEABLE_METHODS.includes(req.body.payments[0].method)
+                  ? req.body.payments[0].method
+                  : "Room Bill";
+
           for (const o of roomOrders) {
-              o.paymentStatus = "Paid";
-              if (req.body.payments && req.body.payments.length > 0) {
-                  // Distribute the payment method to the individual orders for the PDF report
-                  o.payments = [{ method: req.body.payments[0].method, amount: o.bills?.totalWithTax || 0 }];
+              try {
+                  await settleOrderPayment({
+                      order: o,
+                      method: checkoutMethod,
+                      userId: req.user._id,
+                      outletId: reservation.outlet,
+                      session,
+                  });
+              } catch (err) {
+                  if (err.statusCode === 409) continue; // settled concurrently
+                  throw err;
               }
-              const saveOptions = session ? { session } : {};
-              await o.save(saveOptions);
           }
 
           const io = req.app.get("io");
@@ -345,21 +358,33 @@ const checkOut = async (req, res, next) => {
         );
 
         const Order = require("../models/orderModel");
-        let orderQuery = Order.find({ 
-            room: reservation.room, 
-            paymentMethod: "Room Bill", 
-            paymentStatus: { $ne: "Paid" } 
+        const { settleOrderPayment, SETTLEABLE_METHODS } = require("../services/orderPaymentService");
+        let orderQuery = Order.find({
+            room: reservation.room,
+            paymentMethod: "Room Bill",
+            paymentStatus: { $ne: "Paid" }
         });
         if (session) orderQuery = orderQuery.session(session);
         const roomOrders = await orderQuery;
-        
+
+        const checkoutMethod =
+            req.body.payments && req.body.payments[0] && SETTLEABLE_METHODS.includes(req.body.payments[0].method)
+                ? req.body.payments[0].method
+                : "Room Bill";
+
         for (const o of roomOrders) {
-            o.paymentStatus = "Paid";
-            if (req.body.payments && req.body.payments.length > 0) {
-                o.payments = [{ method: req.body.payments[0].method, amount: o.bills?.totalWithTax || 0 }];
+            try {
+                await settleOrderPayment({
+                    order: o,
+                    method: checkoutMethod,
+                    userId: req.user._id,
+                    outletId: reservation.outlet,
+                    session,
+                });
+            } catch (err) {
+                if (err.statusCode === 409) continue; // settled concurrently
+                throw err;
             }
-            const saveOptions = session ? { session } : {};
-            await o.save(saveOptions);
         }
 
         const io = req.app.get("io");

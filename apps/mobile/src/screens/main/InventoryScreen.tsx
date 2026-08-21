@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Package, Search, Plus } from 'lucide-react-native';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
-import { apiClient } from '../../api/client';
+import { apiClient, assetUrl } from '../../api/client';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -94,7 +94,7 @@ export const InventoryScreen = ({ navigation }: any) => {
     <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={() => navigation.navigate('InventoryDetail', { product: item })}>
       <View style={styles.cardHeader}>
         {item.image ? (
-          <Image source={{ uri: `http://10.0.2.2:5000${item.image}` }} style={styles.productImage} />
+          <Image source={{ uri: assetUrl(item.image) }} style={styles.productImage} />
         ) : (
           <View style={styles.placeholderImage}>
             <Package size={20} color={colors.subtext} />
