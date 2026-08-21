@@ -1,0 +1,19 @@
+{
+  "name": "paradise-inn-pos",
+  "version": "1.0.0",
+  "description": "Monorepo for Paradise Inn POS",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace=pos-frontend",
+    "dev:backend": "npm run dev --workspace=pos-backend",
+    "start:backend": "npm run start --workspace=pos-backend",
+    "dev:mobile": "npm run start --workspace=pos-mobile",
+    "build:frontend": "npm run build --workspace=pos-frontend",
+    "build:mobile": "npm run android --workspace=pos-mobile",
+    "dev": "npm run dev:backend & npm run dev:frontend",
+    "backup": "node apps/backend/scripts/backupDatabase.js"
+  }
+}
