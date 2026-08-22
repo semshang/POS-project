@@ -64,6 +64,11 @@ const updateRoom = async (req, res, next) => {
       return next(createHttpError(409, "Cannot mark room as Available while a reservation is still active. Check out the guest first."));
     }
 
+    // Tenant integrity: never allow the outlet/_id of a record to be reassigned
+    // through a generic update body (mirrors updateStaff's guard).
+    delete req.body.outlet;
+    delete req.body._id;
+
     const updatedRoom = await Room.findByIdAndUpdate(id, req.body, { new: true });
     
     let actionType = 'ROOM_UPDATED';

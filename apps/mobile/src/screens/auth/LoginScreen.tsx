@@ -12,8 +12,8 @@ import { typography } from "../../styles/typography";
 import { colors } from "../../styles/colors";
 
 export const LoginScreen = ({ navigation }: any) => {
-  const [username, setUsername] = useState('admin@test.com');
-  const [password, setPassword] = useState('password123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   
   const dispatch = useDispatch<AppDispatch>();
   const { loading, error } = useSelector((state: RootState) => state.auth);

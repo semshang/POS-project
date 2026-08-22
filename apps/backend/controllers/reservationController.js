@@ -133,6 +133,11 @@ const updateReservation = async (req, res, next) => {
       return next(createHttpError(403, "Not authorized to modify this resource."));
     }
 
+    // Tenant integrity: never allow the outlet/_id of a reservation to be
+    // reassigned through the generic update body.
+    delete req.body.outlet;
+    delete req.body._id;
+
     const roomChanged = req.body.room && req.body.room !== reservation.room?.toString();
     const datesChanged = req.body.checkInDate || req.body.checkOutDate;
     

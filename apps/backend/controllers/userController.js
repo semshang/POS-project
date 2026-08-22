@@ -48,12 +48,15 @@ const register = async (req, res, next) => {
         });
         await newUser.save();
 
+        const userResponse = newUser.toObject();
+        delete userResponse.password; // never expose the password hash in responses/events
+
         if (req.app.get("io")) {
             const outletId = req.user.outlet;
-            req.app.get("io").to(outletId.toString()).emit("staffUpdated", newUser);
+            req.app.get("io").to(outletId.toString()).emit("staffUpdated", userResponse);
         }
 
-        res.status(201).json({ success: true, message: "New staff created!", data: newUser });
+        res.status(201).json({ success: true, message: "New staff created!", data: userResponse });
 
 
     } catch (error) {
@@ -73,7 +76,7 @@ const login = async (req, res, next) => {
             return next(error);
         }
 
-        const isUserPresent = await User.findOne({email}).populate('role');
+        const isUserPresent = await User.findOne({email}).select('+password').populate('role');
         if(!isUserPresent){
             console.log(`[LOGIN ERROR] User not found for email: ${email}`);
             const error = createHttpError(401, "Invalid Credentials");
@@ -104,6 +107,7 @@ const login = async (req, res, next) => {
         })
 
         const userData = isUserPresent.toObject();
+        delete userData.password; // never expose the password hash in responses
         if (userData.role && typeof userData.role === 'object') {
             userData.roleName = userData.role.name;
             // Convert Map to plain object for JSON serialization

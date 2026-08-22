@@ -92,42 +92,46 @@ const applyOrderCompletionEffects = async (order, req) => {
                if (ingredientDoc) {
                    const deductQty = rec.quantity * item.quantity;
 
-                   // ATOMIC UPDATE
+                   // ATOMIC UPDATE with floor at zero
                    const updatedIngredient = await InventoryProduct.findOneAndUpdate(
-                       { _id: ingredientDoc._id },
+                       { _id: ingredientDoc._id, quantity: { $gte: deductQty } },
                        { $inc: { quantity: -deductQty } },
                        { new: true }
                    );
 
-                   await StockMovement.create({
-                       product: ingredientDoc._id,
-                       type: "OUT",
-                       quantity: deductQty,
-                       notes: `Recipe deduction for ${item.quantity}x ${item.name} in Order #${order._id.toString().slice(-5)}`,
-                       outlet: order.outlet
-                   });
+                   if (updatedIngredient) {
+                       await StockMovement.create({
+                           product: ingredientDoc._id,
+                           type: "OUT",
+                           quantity: deductQty,
+                           notes: `Recipe deduction for ${item.quantity}x ${item.name} in Order #${order._id.toString().slice(-5)}`,
+                           outlet: order.outlet
+                       });
 
-                   const InventoryHistory = require("../models/inventoryHistoryModel");
-                   await InventoryHistory.create({
-                       product: ingredientDoc._id,
-                       user: req.user._id,
-                       action: "Reduce Stock",
-                       quantityChange: -deductQty,
-                       notes: `Recipe deduction for Order #${order._id.toString().slice(-5)}`,
-                       device: req.headers["user-agent"] || "System",
-                       outlet: order.outlet
-                   });
+                       const InventoryHistory = require("../models/inventoryHistoryModel");
+                       await InventoryHistory.create({
+                           product: ingredientDoc._id,
+                           user: req.user._id,
+                           action: "Reduce Stock",
+                           quantityChange: -deductQty,
+                           notes: `Recipe deduction for Order #${order._id.toString().slice(-5)}`,
+                           device: req.headers["user-agent"] || "System",
+                           outlet: order.outlet
+                       });
 
-                   if (updatedIngredient && updatedIngredient.quantity <= updatedIngredient.minStockLevel && io) {
-                       io.to(`${order.outlet.toString()}_Owner`).emit("lowStockAlert", updatedIngredient);
+                       if (updatedIngredient.quantity <= updatedIngredient.minStockLevel && io) {
+                           io.to(`${order.outlet.toString()}_Owner`).emit("lowStockAlert", updatedIngredient);
+                       }
+                   } else {
+                       console.warn(`Insufficient stock for ingredient ${ingredientDoc.name} in Order #${order._id.toString().slice(-5)}`);
                    }
                }
            }
        } else {
            // Direct inventory item (e.g. Bottled Water)
-           // ATOMIC UPDATE
+           // ATOMIC UPDATE with floor at zero
            const updatedProduct = await InventoryProduct.findOneAndUpdate(
-               { name: item.name, outlet: order.outlet },
+               { name: item.name, outlet: order.outlet, quantity: { $gte: item.quantity } },
                { $inc: { quantity: -item.quantity } },
                { new: true }
            );

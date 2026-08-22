@@ -10,10 +10,13 @@ import TableSelector from "../components/pos/TableSelector";
 import MenuBrowser from "../components/pos/MenuBrowser";
 import OrderCart from "../components/pos/OrderCart";
 
+import { useTenant } from "../context/TenantContext";
+
 const NewOrder = () => {
   const queryClient = useQueryClient();
   const { _id: userId, outlet: userOutlet } = useSelector(state => state.user);
-  
+  const { settings: tenant } = useTenant();
+
   // State
   const [selectedTable, setSelectedTable] = useState(null);
   const [cart, setCart] = useState([]);
@@ -133,11 +136,16 @@ const NewOrder = () => {
     }
 
     const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const serviceCharge = subtotal * 0.10;
-    const vat = (subtotal + serviceCharge) * 0.13;
+
+    // Use dynamic tax rates from tenant settings if available, else fallback
+    const vatRate = (tenant?.taxProfile?.vat || 0) / 100;
+    const serviceChargeRate = (tenant?.taxProfile?.serviceCharge || 0) / 100;
+
+    const serviceCharge = subtotal * serviceChargeRate;
+    const vat = (subtotal + serviceCharge) * vatRate;
     const grandTotal = subtotal + serviceCharge + vat;
 
-    return {
+    const payload = {
       customerDetails: {
         name: customerDetails.name,
         phone: customerDetails.phone,
@@ -159,9 +167,14 @@ const NewOrder = () => {
       room: selectedTable._id,
       roomNumber: selectedTable.tableNo,
       orderType: "Room Service",
-      outlet: userOutlet,
-      paymentMethod
+      outlet: userOutlet
     };
+
+    if (paymentMethod) {
+      payload.payments = [{ method: paymentMethod, amount: grandTotal }];
+    }
+
+    return payload;
   };
 
   const handleSendToKitchen = () => {
@@ -249,11 +262,7 @@ const NewOrder = () => {
               <div className="p-6 grid grid-cols-2 gap-4">
                 {[
                   { id: "Cash", icon: <Banknote size={24} className="mb-2" /> },
-                  { id: "Card", icon: <CreditCard size={24} className="mb-2" /> },
-                  { id: "eSewa", icon: <Smartphone size={24} className="mb-2 text-green-500" /> },
-                  { id: "Khalti", icon: <Smartphone size={24} className="mb-2 text-purple-600" /> },
-                  { id: "Fonepay", icon: <Smartphone size={24} className="mb-2 text-red-500" /> },
-                  { id: "Mixed", icon: <CheckCircle size={24} className="mb-2" /> }
+                  { id: "Room Bill", icon: <CheckCircle size={24} className="mb-2" /> }
                 ].map(method => (
                   <button
                     key={method.id}

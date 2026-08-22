@@ -76,8 +76,8 @@ const getDashboardReports = async (req, res, next) => {
 
     orders.forEach(o => {
       if (o.orderStatus !== 'Cancelled') {
-        totalTaxes += (o.bills?.taxAmount || 0);
-        totalDiscounts += (o.bills?.discountAmount || 0);
+        totalTaxes += (o.bills?.tax || 0);
+        totalDiscounts += (o.bills?.discount || 0);
       }
     });
 

@@ -16,7 +16,7 @@ const ask = (question) => new Promise((resolve) => rl.question(question, resolve
 
 async function provisionResort() {
   try {
-    await mongoose.connect(config.dbUri);
+    await mongoose.connect(config.databaseURI);
     console.log("Connected to Database.");
 
     console.log("\n=== 🏨 MULTI-TENANT RESORT PROVISIONING ===");

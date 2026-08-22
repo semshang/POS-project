@@ -103,7 +103,14 @@ const getOutletSettings = async (req, res, next) => {
     if (!outlet) {
       return next(createHttpError(404, "Outlet not found."));
     }
-    res.status(200).json({ success: true, data: { name: outlet.name, ...outlet.settings.toObject() } });
+    res.status(200).json({
+      success: true,
+      data: {
+        name: outlet.name,
+        taxProfile: outlet.taxProfile,
+        ...outlet.settings.toObject()
+      }
+    });
   } catch (error) {
     next(error);
   }
