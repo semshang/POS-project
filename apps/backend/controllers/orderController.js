@@ -7,7 +7,8 @@ const { default: mongoose } = require("mongoose");
 const logActivity = require("../utils/activityLogger");
 const { settleOrderPayment } = require("../services/orderPaymentService");
 
-const TAX_RATE = 0.13;
+
+const Outlet = require("../models/outletModel");
 
 const resolveOrderItems = async (items, outletId) => {
   const MenuItem = require("../models/menuItemModel");
@@ -202,6 +203,15 @@ const addOrder = async (req, res, next) => {
       return next(createHttpError(403, "User is not assigned to any tenant/outlet."));
     }
 
+    const outletDoc = await Outlet.findById(outletId);
+    if (!outletDoc) {
+      return next(createHttpError(404, "Outlet not found."));
+    }
+
+    const vatRate = (outletDoc.taxProfile?.vat || 0) / 100;
+    const serviceChargeRate = (outletDoc.taxProfile?.serviceCharge || 0) / 100;
+    const combinedTaxRate = vatRate + serviceChargeRate;
+
     if (req.body.clientRequestId) {
       const existingOrder = await Order.findOne({
         outlet: outletId,
@@ -247,7 +257,7 @@ const addOrder = async (req, res, next) => {
     discount = Math.min(discount, serverSubtotal);
 
     const taxableAmount = Math.max(0, serverSubtotal - discount);
-    const tax = Math.round((taxableAmount * TAX_RATE) * 100) / 100;
+    const tax = Math.round((taxableAmount * combinedTaxRate) * 100) / 100;
     const totalWithTax = Math.round((taxableAmount + tax) * 100) / 100;
 
     req.body.bills = {
@@ -383,6 +393,11 @@ const updateOrder = async (req, res, next) => {
       return next(createHttpError(403, "Not authorized to update orders from this outlet."));
     }
 
+    const outletDoc = await Outlet.findById(order.outlet);
+    const vatRate = (outletDoc?.taxProfile?.vat || 0) / 100;
+    const serviceChargeRate = (outletDoc?.taxProfile?.serviceCharge || 0) / 100;
+    const combinedTaxRate = vatRate + serviceChargeRate;
+
     // Tenant isolation: ensure outlet cannot be modified
     delete req.body.outlet;
 
@@ -415,7 +430,7 @@ const updateOrder = async (req, res, next) => {
         discount = Math.min(discount, total);
 
         const taxableAmount = Math.max(0, total - discount);
-        const tax = Math.round((taxableAmount * TAX_RATE) * 100) / 100;
+        const tax = Math.round((taxableAmount * combinedTaxRate) * 100) / 100;
         const totalWithTax = Math.round((taxableAmount + tax) * 100) / 100;
 
         order.bills = { total, tax, totalWithTax, discount: Math.round(discount * 100) / 100 };
@@ -446,7 +461,7 @@ const updateOrder = async (req, res, next) => {
         discount = Math.min(discount, total);
 
         const taxableAmount = Math.max(0, total - discount);
-        const tax = Math.round((taxableAmount * TAX_RATE) * 100) / 100;
+        const tax = Math.round((taxableAmount * combinedTaxRate) * 100) / 100;
         const totalWithTax = Math.round((taxableAmount + tax) * 100) / 100;
 
         req.body.bills = { total, tax, totalWithTax, discount: Math.round(discount * 100) / 100 };
@@ -459,7 +474,7 @@ const updateOrder = async (req, res, next) => {
         discount = Math.min(discount, total);
 
         const taxableAmount = Math.max(0, total - discount);
-        const tax = Math.round((taxableAmount * TAX_RATE) * 100) / 100;
+        const tax = Math.round((taxableAmount * combinedTaxRate) * 100) / 100;
         const totalWithTax = Math.round((taxableAmount + tax) * 100) / 100;
 
         req.body.bills = { total, tax, totalWithTax, discount: Math.round(discount * 100) / 100 };
