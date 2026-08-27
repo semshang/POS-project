@@ -14,7 +14,9 @@ const activityLogSchema = new mongoose.Schema({
             'ROOM_UPDATED', 'ROOM_PRICING_CHANGED',
             'PAYMENT_PROCESSED', 'PAYMENT_EDITED',
             'RESERVATION_CREATED', 'RESERVATION_UPDATED', 'RESERVATION_CANCELLED',
-            'INVENTORY_UPDATED', 'MENU_UPDATED', 'STAFF_UPDATED', 
+            'INVENTORY_UPDATED', 'STOCK_ADDED', 'STOCK_REDUCED',
+            'MENU_UPDATED', 'STAFF_UPDATED',
+            'CUSTOMER_ADDED', 'CUSTOMER_UPDATED', 'CUSTOMER_DELETED',
             'ROLE_CREATED', 'ROLE_UPDATED', 'ROLE_DELETED', 'OTHER'
         ]
     },
@@ -25,7 +27,7 @@ const activityLogSchema = new mongoose.Schema({
     module: {
         type: String,
         required: true,
-        enum: ['Orders', 'Rooms', 'Payments', 'Reservations', 'Inventory', 'Menu', 'HR', 'System']
+        enum: ['Orders', 'Rooms', 'Payments', 'Reservations', 'Inventory', 'Menu', 'HR', 'Customer', 'System']
     },
     outlet: {
         type: mongoose.Schema.Types.ObjectId,

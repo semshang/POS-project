@@ -4,6 +4,22 @@ const createHttpError = require("http-errors");
 const mongoose = require("mongoose");
 const logActivity = require("../utils/activityLogger");
 
+// findOneAndUpdate($inc) bypasses the model's pre('save') status hook, so stock
+// adjustments must recompute + persist the derived status themselves — otherwise
+// it goes stale when quantity crosses the min-stock threshold.
+const syncStockStatus = async (product) => {
+  const desired =
+    product.quantity <= 0
+      ? "Out of Stock"
+      : product.quantity <= product.minStockLevel
+      ? "Low Stock"
+      : "In Stock";
+  if (product.status !== desired) {
+    product.status = desired;
+    await product.save();
+  }
+};
+
 const addProduct = async (req, res, next) => {
   try {
     let outletId = req.user.outlet;
@@ -38,6 +54,8 @@ const addProduct = async (req, res, next) => {
     if (req.app.get("io")) {
       req.app.get("io").to(outletId.toString()).emit("inventoryUpdated", product);
     }
+
+    await logActivity(req, "INVENTORY_UPDATED", `Created product: ${product.name}`, "Inventory");
 
     res.status(201).json({ success: true, message: "Product added!", data: product });
   } catch (error) {
@@ -136,6 +154,8 @@ const updateProduct = async (req, res, next) => {
       req.app.get("io").to(product.outlet.toString()).emit("inventoryUpdated", product);
     }
 
+    await logActivity(req, "INVENTORY_UPDATED", `Updated product: ${product.name}`, "Inventory");
+
     res.status(200).json({ success: true, message: "Product updated!", data: product });
   } catch (error) {
     if (error.code === 11000) {
@@ -169,6 +189,8 @@ const deleteProduct = async (req, res, next) => {
       req.app.get("io").to(product.outlet.toString()).emit("inventoryUpdated", { _id: id, deleted: true });
     }
 
+    await logActivity(req, "INVENTORY_UPDATED", `Deleted product: ${product.name}`, "Inventory");
+
     res.status(200).json({ success: true, message: "Product deleted!" });
   } catch (error) {
     next(error);
@@ -190,6 +212,8 @@ const addStock = async (req, res, next) => {
     );
 
     if (!product) return next(createHttpError(404, "Product not found or not authorized."));
+
+    await syncStockStatus(product);
 
     await InventoryHistory.create({
       product: product._id,
@@ -230,6 +254,8 @@ const reduceStock = async (req, res, next) => {
     if (!product) {
       return next(createHttpError(400, "Product not found, not authorized, or insufficient stock."));
     }
+
+    await syncStockStatus(product);
 
     await InventoryHistory.create({
       product: product._id,

@@ -1,6 +1,24 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { apiClient } from '../../api/client';
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Cached copy of the last known profile, so the session can be restored
+// offline on a cold start (e.g. to keep queuing orders when the server is
+// unreachable). Non-sensitive; the auth token itself stays in SecureStore.
+const AUTH_USER_KEY = '@auth_user';
+const AUTH_SETTINGS_KEY = '@auth_settings';
+
+const cacheProfile = async (user: any, tenantSettings: any) => {
+  try {
+    await AsyncStorage.multiSet([
+      [AUTH_USER_KEY, JSON.stringify(user ?? null)],
+      [AUTH_SETTINGS_KEY, JSON.stringify(tenantSettings ?? null)],
+    ]);
+  } catch {
+    // caching is best-effort; ignore storage failures
+  }
+};
 
 interface User {
   _id: string;
@@ -47,9 +65,13 @@ export const login = createAsyncThunk(
       const settingsRes = await apiClient.get('/outlet/settings');
       const tenantSettings = settingsRes.data.data;
 
+      // Cache the profile so the session survives an offline cold start.
+      await cacheProfile(user, tenantSettings);
+
       return { user, token, tenantSettings };
     } catch (error: any) {
-      console.log("Login Error:", error);
+      // Do not log the raw error: it serializes error.config.data, which is the
+      // login request body containing the email and plaintext password.
       let message = error.response?.data?.message || error.message || 'Login failed';
       if (error.response?.status === 429) {
         message = 'Too many login attempts. Please wait and try again.';
@@ -61,36 +83,57 @@ export const login = createAsyncThunk(
 
 export const restoreToken = createAsyncThunk(
   'auth/restoreToken',
-  async (_, { dispatch, rejectWithValue }) => {
-    try {
-      const token = await SecureStore.getItemAsync('userToken');
-      if (!token) return rejectWithValue('No token found');
+  async (_, { rejectWithValue }) => {
+    const token = await SecureStore.getItemAsync('userToken');
+    if (!token) return rejectWithValue('No token found');
 
-      // Validate token by fetching user data
+    try {
+      // Validate token by fetching fresh user data + tenant settings
       const response = await apiClient.get('/user');
       const user = response.data.data;
-      
+
       const settingsRes = await apiClient.get('/outlet/settings');
       const tenantSettings = settingsRes.data.data;
 
+      // Refresh the offline cache with the latest profile.
+      await cacheProfile(user, tenantSettings);
+
       return { user, token, tenantSettings };
     } catch (error: any) {
-      await SecureStore.deleteItemAsync('userToken');
-      return rejectWithValue(error.message || 'Session expired');
-    }
-  }
-);
+      const status = error?.response?.status;
 
-export const registerUser = createAsyncThunk(
-  'auth/register',
-  async (userData: any, { rejectWithValue }) => {
-    try {
-      const response = await apiClient.post('/user/register', userData);
-      // Registration successful, return something if needed.
-      // Often, you might log them in directly or just return success
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Registration failed');
+      // The server actively rejected the token -> it is genuinely invalid.
+      // Only in this case should we clear it and force a re-login.
+      if (status === 401 || status === 403) {
+        await SecureStore.deleteItemAsync('userToken');
+        return rejectWithValue('Session expired');
+      }
+
+      // Otherwise the server was simply unreachable (offline / DNS / timeout).
+      // Keep the token and restore the last known profile from cache so the
+      // app stays usable offline (e.g. to keep queuing orders) after a restart.
+      try {
+        const [cachedUser, cachedSettings] = await Promise.all([
+          AsyncStorage.getItem(AUTH_USER_KEY),
+          AsyncStorage.getItem(AUTH_SETTINGS_KEY),
+        ]);
+        if (cachedUser) {
+          const parsedUser = JSON.parse(cachedUser);
+          if (parsedUser) {
+            return {
+              user: parsedUser,
+              token,
+              tenantSettings: cachedSettings ? JSON.parse(cachedSettings) : null,
+            };
+          }
+        }
+      } catch {
+        // fall through to the rejection below
+      }
+
+      // No cached profile to fall back on. Keep the token (do NOT delete it)
+      // but leave the session unauthenticated until connectivity returns.
+      return rejectWithValue('offline');
     }
   }
 );
@@ -112,10 +155,16 @@ const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
       state.error = null;
+      state.tenantSettings = null;
       SecureStore.deleteItemAsync('userToken').catch(() => {});
+      AsyncStorage.multiRemove([AUTH_USER_KEY, AUTH_SETTINGS_KEY]).catch(() => {});
     },
     clearError: (state) => {
       state.error = null;
+    },
+    setTenantSettings: (state, action: PayloadAction<any>) => {
+      state.tenantSettings = action.payload;
+      cacheProfile(state.user, action.payload);
     }
   },
   extraReducers: (builder) => {
@@ -155,21 +204,8 @@ const authSlice = createSlice({
       state.user = null;
       state.token = null;
     });
-
-    // Register
-    builder.addCase(registerUser.pending, (state) => {
-      state.loading = true;
-      state.error = null;
-    });
-    builder.addCase(registerUser.fulfilled, (state) => {
-      state.loading = false;
-    });
-    builder.addCase(registerUser.rejected, (state, action) => {
-      state.loading = false;
-      state.error = action.payload as string;
-    });
   },
 });
 
-export const { setCredentials, logout, clearError } = authSlice.actions;
+export const { setCredentials, logout, clearError, setTenantSettings } = authSlice.actions;
 export default authSlice.reducer;

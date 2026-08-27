@@ -29,7 +29,11 @@ export const saveOrderOffline = async (orderData: any): Promise<void> => {
     const existingOrders: OfflineOrder[] = existingOrdersStr ? JSON.parse(existingOrdersStr) : [];
 
     const state = store.getState();
-    const currentOutletId = state.auth.user?.outlet;
+    // The cached profile carries `outlet` as a populated object after a token
+    // restore (GET /user populates it), but as a string right after login.
+    // Normalize to the id string so the queued order passes the server's
+    // objectId validation instead of 400-ing on sync.
+    const currentOutletId = (state.auth.user?.outlet as any)?._id ?? state.auth.user?.outlet;
 
     if (!currentOutletId) {
       console.warn('Attempted to save order offline without an outlet ID.');

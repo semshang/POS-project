@@ -34,12 +34,14 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error) => {
-    console.log('[NETWORK ERROR]', 'URL:', error.config?.url, 'Message:', error.message);
+    if (__DEV__) {
+      console.log('[NETWORK ERROR]', 'URL:', error.config?.url, 'Message:', error.message);
+    }
 
     // Handle 401s centrally
     if (error.response?.status === 401) {
       await SecureStore.deleteItemAsync('userToken');
-      console.log('[AUTH ERROR] 401 Unauthorized - Token cleared');
+      if (__DEV__) console.log('[AUTH ERROR] 401 Unauthorized - Token cleared');
     }
 
     return Promise.reject(error);

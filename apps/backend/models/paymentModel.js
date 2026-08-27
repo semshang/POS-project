@@ -2,8 +2,9 @@ const mongoose = require("mongoose");
 
 // Authoritative payment records. Amounts are always computed by the server
 // from the order's bills; clients can only request a settlement, never
-// declare one. Online gateway methods are deliberately excluded from the
-// enum until server-side gateway verification exists.
+// declare one. `method` is a free-form label (Cash, Room Bill, eSewa,
+// Khalti, QR, etc.) recorded for reporting; it is not gateway-verified --
+// staff confirm receipt before settling, so the confirming user is trusted.
 const paymentSchema = new mongoose.Schema(
     {
         order: {
@@ -27,8 +28,8 @@ const paymentSchema = new mongoose.Schema(
         },
         method: {
             type: String,
-            enum: ["Cash", "Room Bill"],
             required: true,
+            trim: true,
         },
         status: {
             type: String,

@@ -13,6 +13,16 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { StatusModal } from '../../components/StatusModalManager';
 import { useFocusEffect } from '@react-navigation/native';
 
+// Card/detail heading: show the human-meaningful room number (or the order type
+// for non-room orders) instead of the opaque order id. Falls back to the short
+// id only when no room is known — e.g. a Room Service order whose room was deleted.
+const orderHeading = (o: any) => {
+  const roomLabel = o?.roomNumber || o?.room?.roomNo;
+  if (o?.orderType === 'Take Away') return 'Take Away';
+  if (o?.orderType === 'Delivery') return 'Delivery';
+  return roomLabel ? `Room ${roomLabel}` : `Order #${o?._id?.slice(-5).toUpperCase() || ''}`;
+};
+
 export const OrdersScreen = ({ route }: any) => {
   const { isTablet } = useResponsive();
   const [orders, setOrders] = useState<any[]>([]);
@@ -55,6 +65,10 @@ export const OrdersScreen = ({ route }: any) => {
 
     socket.on('orderUpdated', (updatedOrder) => {
        setOrders(prev => prev.map(o => o._id === updatedOrder._id ? updatedOrder : o));
+       // Keep the always-mounted tablet detail pane in sync: if the order that
+       // changed elsewhere is the one on screen, refresh it so its status and
+       // receipt line never go stale.
+       setSelectedOrder((prev: any) => (prev && prev._id === updatedOrder._id ? updatedOrder : prev));
     });
 
     return () => {
@@ -94,12 +108,12 @@ export const OrdersScreen = ({ route }: any) => {
     if (!selectedOrder) return;
     try {
       const payload = { orderStatus: status, ...additionalPayload };
-      console.log(`[CANCEL DEBUG] Sending PUT to /order/${selectedOrder._id}`, payload);
+      if (__DEV__) console.log(`[CANCEL DEBUG] Sending PUT to /order/${selectedOrder._id}`, payload);
       
       const response = await apiClient.put(`/order/${selectedOrder._id}`, payload);
       
-      console.log(`[CANCEL DEBUG] Response Status:`, response.status);
-      console.log(`[CANCEL DEBUG] Response Body:`, response.data);
+      if (__DEV__) console.log(`[CANCEL DEBUG] Response Status:`, response.status);
+      if (__DEV__) console.log(`[CANCEL DEBUG] Response Body:`, response.data);
 
       const isSuccess = (response.status >= 200 && response.status < 300) || response.data?.success === true || !!response.data?.data;
 
@@ -118,7 +132,7 @@ export const OrdersScreen = ({ route }: any) => {
       }
     } catch (error: any) {
       const backendErrorMsg = error.response?.data?.message || error.response?.data?.error || error.message || 'Unknown error';
-      console.error('[CANCEL DEBUG] API Failure:', {
+      if (__DEV__) console.error('[CANCEL DEBUG] API Failure:', {
         message: error.message,
         responseStatus: error.response?.status,
         responseData: error.response?.data,
@@ -148,17 +162,24 @@ export const OrdersScreen = ({ route }: any) => {
         setModalVisible(false);
         StatusModal.showSuccess('Payment processed successfully');
         
+        // Immediately reflect the settled order in the always-mounted detail
+        // pane; without this it keeps the pre-payment status until a manual
+        // reselect. Fall back to a local status patch if the server sent no doc.
+        const updated = response.data?.data;
+        setSelectedOrder((prev: any) =>
+          updated ?? (prev ? { ...prev, orderStatus: 'Completed', paymentStatus: 'Paid' } : prev)
+        );
+
         // Wait for fetchOrders to resolve before finishing
         await fetchOrders(false);
       } else {
         throw new Error('Non-success response: ' + JSON.stringify(response.data));
       }
     } catch (error: any) {
-      console.error('Payment API Failure:', {
+      if (__DEV__) console.error('Payment API Failure:', {
         message: error.message,
         responseStatus: error.response?.status,
         responseData: error.response?.data,
-        error: error
       });
       StatusModal.showError('Failed to process payment');
     }
@@ -228,7 +249,7 @@ export const OrdersScreen = ({ route }: any) => {
       >
         <View style={styles.cardHeader}>
           <View>
-            <Text style={styles.orderId}>Order #{item._id?.slice(-5).toUpperCase()}</Text>
+            <Text style={styles.orderId}>{orderHeading(item)}</Text>
             <Text style={[styles.timeText, isDelayed && { color: colors.error }]}>
               {isDelayed ? <AlertTriangle size={12} color={colors.error} style={{ marginRight: 4 }} /> : <Clock size={12} color={colors.subtext} style={{ marginRight: 4 }} />}
               {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({elapsedMinutes}m)
@@ -288,7 +309,7 @@ export const OrdersScreen = ({ route }: any) => {
         {/* Header */}
         <View style={styles.modalHeader}>
           <Text style={[typography.h2, { fontSize: 24, fontWeight: 'bold' }]}>
-            Order #{selectedOrder._id?.slice(-5).toUpperCase()}
+            {orderHeading(selectedOrder)}
           </Text>
           {!isTablet && (
             <TouchableOpacity onPress={() => setModalVisible(false)} style={{ padding: 4 }}>
@@ -332,10 +353,10 @@ export const OrdersScreen = ({ route }: any) => {
                 <Text style={styles.subtotalValue}>Rs. {selectedOrder.bills.tax}</Text>
               </View>
             )}
-            {selectedOrder.discounts?.length > 0 && (
+            {selectedOrder.bills?.discount > 0 && (
               <View style={styles.totalsRow}>
                 <Text style={styles.subtotalLabel}>Discount</Text>
-                <Text style={[styles.subtotalValue, { color: colors.success }]}>-Rs. {selectedOrder.discounts[0].amount}</Text>
+                <Text style={[styles.subtotalValue, { color: colors.success }]}>-Rs. {selectedOrder.bills.discount}</Text>
               </View>
             )}
             <View style={styles.grandTotalBox}>
@@ -350,7 +371,7 @@ export const OrdersScreen = ({ route }: any) => {
             {selectedOrder.completedAt && (
               <Text style={[typography.caption, { color: colors.subtext, marginBottom: 4 }]}>Payment Time: {new Date(selectedOrder.completedAt).toLocaleString()}</Text>
             )}
-            {selectedOrder.paymentStatus === 'PAID' && (
+            {selectedOrder.paymentStatus === 'Paid' && (
                <Text style={[typography.caption, { color: colors.subtext }]}>Receipt #: REC-{selectedOrder._id?.slice(-5).toUpperCase()}</Text>
             )}
           </View>

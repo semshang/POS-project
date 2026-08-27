@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.posmobile",
+      "bundleIdentifier": "com.paradiseinn.pos",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -19,7 +19,7 @@
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.posmobile",
+      "package": "com.paradiseinn.pos",
       "versionCode": 1,
       "permissions": [
         "android.permission.ACCESS_NETWORK_STATE",

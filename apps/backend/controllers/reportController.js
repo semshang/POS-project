@@ -81,7 +81,15 @@ const getDashboardReports = async (req, res, next) => {
       }
     });
 
+    // Seed the breakdown with every active payment method for this outlet, so a
+    // configured method (e.g. Cash) always appears — even with zero sales in the
+    // period — instead of vanishing when it has no transactions. Driven by each
+    // tenant's own configured methods, so it stays generic across outlets.
+    const PaymentMethod = require('../models/paymentMethodModel');
+    const activeMethods = await PaymentMethod.find({ outlet: filter.outlet, isActive: true }).select('name');
+
     const payments = { Total: 0 };
+    activeMethods.forEach(m => { if (m.name) payments[m.name] = 0; });
     completedPayments.forEach(p => {
       const amount = (p.amount || 0);
       totalRevenue += amount;

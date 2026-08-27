@@ -10,14 +10,11 @@ const getLogs = async (req, res, next) => {
         if (limit > 100) limit = 100;
         if (isNaN(page) || page < 1) page = 1;
 
-        const filter = {};
-
-        // Only owners and admins can view all. Managers can view their own outlet logs.
-        if (req.user.roleName === 'Manager') {
-            filter.outlet = req.user.outlet;
-        } else if (req.user.roleName !== 'Owner' && req.user.roleName !== 'Admin') {
-            return next(createHttpError(403, 'Not authorized to view activity logs.'));
-        }
+        // Activity logs are tenant data — always scope to the caller's own outlet,
+        // regardless of role, so one tenant's Owner/Admin can never read another
+        // tenant's logs. The route's checkRole already gates who may reach here; a
+        // genuine platform-wide view would be a separate, explicit feature.
+        const filter = { outlet: req.user.outlet };
 
         if (module) {
             filter.module = module;

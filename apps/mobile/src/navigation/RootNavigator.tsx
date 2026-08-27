@@ -16,10 +16,9 @@ import { ReportsScreen } from '../screens/main/ReportsScreen';
 
 import { FoodManagementScreen } from '../screens/main/FoodManagementScreen';
 import { PaymentManagementScreen } from '../screens/main/PaymentManagementScreen';
-import { RoleManagementScreen } from '../screens/main/RoleManagementScreen';
+import { BusinessSettingsScreen } from '../screens/main/BusinessSettingsScreen';
 import { ReservationManagementScreen } from '../screens/main/ReservationManagementScreen';
 import { ActivityLogScreen } from '../screens/main/ActivityLogScreen';
-import { RoleDetailsScreen } from '../screens/main/RoleDetailsScreen';
 
 const Stack = createStackNavigator();
 
@@ -43,10 +42,9 @@ export const RootNavigator = () => {
 
           <Stack.Screen name="FoodManagement" component={FoodManagementScreen} />
           <Stack.Screen name="PaymentManagement" component={PaymentManagementScreen} />
-          <Stack.Screen name="RoleManagement" component={RoleManagementScreen} />
+          <Stack.Screen name="BusinessSettings" component={BusinessSettingsScreen} />
           <Stack.Screen name="ReservationManagement" component={ReservationManagementScreen} />
           <Stack.Screen name="ActivityLog" component={ActivityLogScreen} />
-          <Stack.Screen name="RoleDetails" component={RoleDetailsScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

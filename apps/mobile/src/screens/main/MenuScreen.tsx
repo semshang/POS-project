@@ -216,7 +216,8 @@ export const MenuScreen = ({ navigation, route }: any) => {
       if (existing) {
         return prev.map(i => i._id === item._id ? { ...i, qty: i.qty + 1 } : i);
       }
-      return [...prev, { _id: item._id, name: item.name, price: item.price, qty: 1, specialRequest: '' }];
+      const effectivePrice = Math.max(0, (item.price || 0) - (item.discount || 0));
+      return [...prev, { _id: item._id, name: item.name, price: effectivePrice, qty: 1, specialRequest: '' }];
     });
   }, []);
 
@@ -288,14 +289,13 @@ export const MenuScreen = ({ navigation, route }: any) => {
           customerDetails: { name: customerName, phone: '0000000000', guests: 1 },
           orderStatus: 'New',
           orderType: currentOrderType,
-          outlet: user?.outlet || 'demo-outlet',
           bills: {
             total: cartTotal,
+            discount: discountVal,
             tax: 0,
             totalWithTax: finalTotal
           },
-          items,
-          discounts: discountVal > 0 ? [{ type: 'Manual', amount: discountVal }] : []
+          items
         };
 
 
@@ -649,10 +649,10 @@ export const MenuScreen = ({ navigation, route }: any) => {
                 <Text style={typography.body2}>Rs. {placedOrderData?.bills?.tax}</Text>
               </View>
             )}
-            {placedOrderData?.discounts?.length > 0 && (
+            {placedOrderData?.bills?.discount > 0 && (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                 <Text style={[typography.body2, { color: colors.success }]}>Discount</Text>
-                <Text style={[typography.body2, { color: colors.success }]}>-Rs. {placedOrderData?.discounts[0]?.amount}</Text>
+                <Text style={[typography.body2, { color: colors.success }]}>-Rs. {placedOrderData?.bills?.discount}</Text>
               </View>
             )}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
@@ -734,6 +734,7 @@ const styles = StyleSheet.create({
   specialOverlay: { position: 'absolute', top: 8, right: 8, backgroundColor: colors.warning, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   specialText: { color: colors.white, fontSize: 10, fontWeight: 'bold' },
   discountText: { ...typography.caption, color: colors.success, fontWeight: 'bold', textDecorationLine: 'line-through' },
+  itemPriceStrike: { ...typography.caption, color: colors.subtext, textDecorationLine: 'line-through' },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
 
   // Success Modal Specific Styles
@@ -780,9 +781,13 @@ const MenuItemCard = React.memo(({ item, cartItem, isTablet, cardWidth, onPressI
           <Text style={styles.itemCategory}>{item.category?.name || 'Category'} {item.preparationTime ? `• ${item.preparationTime}m` : ''}</Text>
         </TouchableOpacity>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={styles.itemPrice}>Rs. {item.price?.toFixed(2) || '0.00'}</Text>
-          {item.discount > 0 && (
-            <Text style={styles.discountText}> -Rs. {item.discount}</Text>
+          {item.discount > 0 ? (
+            <>
+              <Text style={styles.itemPriceStrike}>Rs. {item.price?.toFixed(2) || '0.00'}</Text>
+              <Text style={styles.itemPrice}> Rs. {Math.max(0, (item.price || 0) - item.discount).toFixed(2)}</Text>
+            </>
+          ) : (
+            <Text style={styles.itemPrice}>Rs. {item.price?.toFixed(2) || '0.00'}</Text>
           )}
         </View>
 

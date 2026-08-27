@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { User, Settings, CircleHelp, LogOut, ChevronRight, Store, BedDouble, Grid, Users, Shield, CalendarCheck, BarChart2, Clock, Banknote, UtensilsCrossed } from 'lucide-react-native';
+import { LogOut, ChevronRight, Store, BedDouble, Grid, CalendarCheck, BarChart2, Clock, Banknote, UtensilsCrossed } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { RootState } from '../../store';
@@ -38,19 +38,15 @@ export const MoreScreen = () => {
     );
   };
 
-  const handleComingSoon = () => Alert.alert('Coming Soon', 'This feature is currently under construction.');
-
   // Dynamic menu items based on permissions
   const menuItems = [
-    { icon: <User size={24} color={colors.primary} />, title: 'Account Settings', action: handleComingSoon, module: 'Any' },
     { icon: <UtensilsCrossed size={24} color={colors.primary} />, title: 'Food Management', action: () => navigation.navigate('FoodManagement' as never), module: 'FoodManagement' },
     { icon: <Banknote size={24} color={colors.primary} />, title: 'Payment Management', action: () => navigation.navigate('PaymentManagement' as never), module: 'PaymentManagement' },
     { icon: <BedDouble size={24} color={colors.primary} />, title: 'Room Management', action: () => navigation.navigate('Rooms' as never), module: 'RoomManagement' },
     { icon: <Clock size={24} color={colors.primary} />, title: 'Activity Log', action: () => navigation.navigate('ActivityLog' as never), module: 'RoleManagement' },
     { icon: <CalendarCheck size={24} color={colors.primary} />, title: 'Reservation Management', action: () => navigation.navigate('ReservationManagement' as never), module: 'RoomManagement' },
     { icon: <BarChart2 size={24} color={colors.primary} />, title: 'Reports Management', action: () => navigation.navigate('Reports' as never), module: 'PaymentManagement' },
-    { icon: <Settings size={24} color={colors.primary} />, title: 'General Preferences', action: handleComingSoon, module: 'Any' },
-    { icon: <CircleHelp size={24} color={colors.primary} />, title: 'Help & Support', action: handleComingSoon, module: 'Any' },
+    { icon: <Store size={24} color={colors.primary} />, title: 'Business Settings', action: () => navigation.navigate('BusinessSettings' as never), module: 'BusinessSettings' },
   ];
 
   const visibleMenuItems = menuItems.filter(item => item.module === 'Any' || hasAnyPermission(user, item.module));

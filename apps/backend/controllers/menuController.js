@@ -3,6 +3,7 @@ const Category = require("../models/categoryModel");
 const { menuItemSchema } = require("../utils/validators");
 const CustomError = require("../utils/customError");
 const catchAsync = require("../utils/catchAsync");
+const logActivity = require("../utils/activityLogger");
 
 exports.addMenuItem = catchAsync(async (req, res, next) => {
   // If an image was uploaded, req.file will be populated by Multer
@@ -43,6 +44,8 @@ exports.addMenuItem = catchAsync(async (req, res, next) => {
   // Emit to socket
   const io = req.app.get("io");
   if (io) io.to(outletId.toString()).emit("menuItemAdded", newMenuItem);
+
+  await logActivity(req, 'MENU_UPDATED', `Created menu item: ${newMenuItem.name}`, 'Menu');
 
   res.status(201).json({
     success: true,
@@ -112,6 +115,8 @@ exports.updateMenuItem = catchAsync(async (req, res, next) => {
   const io = req.app.get("io");
   if (io) io.to(outletId.toString()).emit("menuItemUpdated", menuItem);
 
+  await logActivity(req, 'MENU_UPDATED', `Updated menu item: ${menuItem.name}`, 'Menu');
+
   res.status(200).json({
     success: true,
     message: "Menu item updated successfully",
@@ -132,6 +137,8 @@ exports.deleteMenuItem = catchAsync(async (req, res, next) => {
   // Emit to socket
   const io = req.app.get("io");
   if (io) io.to(outletId.toString()).emit("menuItemDeleted", id);
+
+  await logActivity(req, 'MENU_UPDATED', `Deleted menu item: ${menuItem.name}`, 'Menu');
 
   res.status(200).json({
     success: true,

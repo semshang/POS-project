@@ -20,12 +20,20 @@ const addRoom = async (req, res, next) => {
 
     const newRoom = new Room({ ...req.body, outlet: outletId });
     await newRoom.save();
-    
+
     const io = req.app.get("io");
     if (io) io.to(outletId.toString()).emit("roomUpdated", newRoom);
 
     res.status(201).json({ success: true, message: "Room added!", data: newRoom });
   } catch (error) {
+    // The findOne pre-check above is NOT atomic with this save. Two concurrent
+    // requests for the same roomNo can both pass the check and then collide on
+    // the unique { outlet, roomNo } index — the second save throws E11000.
+    // The DB already prevented the duplicate; translate the error into the same
+    // clean 400 the pre-check returns instead of leaking a 500.
+    if (error && error.code === 11000) {
+      return next(createHttpError(400, "Room already exists in this outlet!"));
+    }
     next(error);
   }
 };
@@ -65,7 +73,7 @@ const updateRoom = async (req, res, next) => {
     }
 
     // Tenant integrity: never allow the outlet/_id of a record to be reassigned
-    // through a generic update body (mirrors updateStaff's guard).
+    // through a generic update body.
     delete req.body.outlet;
     delete req.body._id;
 

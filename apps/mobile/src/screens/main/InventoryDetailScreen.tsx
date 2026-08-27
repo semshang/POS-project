@@ -11,7 +11,9 @@ import { hasAnyPermission } from '../../utils/permissions';
 import { generateUUID } from '../../utils/uuid';
 
 export const InventoryDetailScreen = ({ route, navigation }: any) => {
-  const { product } = route.params;
+  // Product is held in state so stock actions can update the displayed
+  // quantity/status in place, without leaving and reopening the screen.
+  const [product, setProduct] = useState<any>(route.params.product);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -61,12 +63,23 @@ export const InventoryDetailScreen = ({ route, navigation }: any) => {
     setStockLoading(true);
     try {
       const endpoint = stockModal.type === 'Add' ? 'add-stock' : 'reduce-stock';
-      await apiClient.post(`/inventory/${product._id}/${endpoint}`, {
+      const res = await apiClient.post(`/inventory/${product._id}/${endpoint}`, {
         quantity: Number(stockModal.quantity),
         notes: stockModal.notes,
         clientRequestId: stockModal.clientRequestId
       });
-      
+
+      // Reflect the new stock/status from the server response. Merge into the
+      // existing product so the populated `category` object is preserved (the
+      // add/reduce endpoints return an unpopulated product).
+      if (res.data?.data) {
+        setProduct((prev: any) => ({
+          ...prev,
+          quantity: res.data.data.quantity,
+          status: res.data.data.status,
+        }));
+      }
+
       setStockModal({ visible: false, type: '', quantity: '', notes: '', clientRequestId: '' });
       Alert.alert("Success", `Stock ${stockModal.type === 'Add' ? 'added' : 'reduced'} successfully!`);
       // Re-fetch history to update UI

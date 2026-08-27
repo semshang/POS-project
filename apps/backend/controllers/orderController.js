@@ -54,7 +54,10 @@ const resolveOrderItems = async (items, outletId) => {
       throw createHttpError(403, `Item '${item.name}' is invalid or does not belong to your tenant.`);
     }
 
-    const pricePerQty = foundItem.price || 0;
+    // Apply the menu item's configured discount (flat Rs. amount) to the unit
+    // price. The server is the source of truth for money, so the discount must
+    // be subtracted here rather than trusted from the client's cart total.
+    const pricePerQty = Math.max(0, (foundItem.price || 0) - (foundItem.discount || 0));
     const itemTotal = pricePerQty * item.quantity;
     serverSubtotal += itemTotal;
 

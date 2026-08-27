@@ -54,8 +54,10 @@ export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: Chec
       const res = await apiClient.get('/payment-method?activeOnly=true');
       if (res.data?.data && res.data.data.length > 0) {
         setMethods(res.data.data);
-        const defaultMethod = res.data.data.find((m: any) => m.isCash) || res.data.data[0];
-        setSelectedMethod(defaultMethod.name);
+        // Default the selection to Cash: use the outlet's own Cash method if it
+        // has one, otherwise the always-present synthetic 'Cash' option.
+        const cashMethod = res.data.data.find((m: any) => m.isCash);
+        setSelectedMethod(cashMethod ? cashMethod.name : 'Cash');
       } else {
         setMethods([]);
         setSelectedMethod('Cash');
@@ -74,8 +76,13 @@ export const CheckoutModal = ({ visible, onClose, onSuccess, totalAmount }: Chec
     onSuccess([{ method: selectedMethod, amount: totalAmount }]);
   };
 
-  // Ensure there's always a sensible fallback
-  const displayMethods = methods.length > 0 ? methods : [{ _id: 'fallback', name: 'Cash', isCash: true }];
+  // Cash is ALWAYS available at checkout — even when the outlet has configured
+  // other methods (QR/wallets). Only synthesize a Cash entry when the backend
+  // list doesn't already include one, so it never appears twice.
+  const hasCash = methods.some((m: any) => m.isCash || m.name?.toLowerCase() === 'cash');
+  const displayMethods = hasCash
+    ? methods
+    : [{ _id: 'cash-default', name: 'Cash', isCash: true }, ...methods];
 
   return (
     <Modal visible={visible} animationType="slide" transparent>

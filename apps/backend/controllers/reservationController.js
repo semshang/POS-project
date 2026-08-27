@@ -2,6 +2,7 @@ const Reservation = require("../models/reservationModel");
 const Room = require("../models/roomModel");
 const createHttpError = require("http-errors");
 const mongoose = require("mongoose");
+const logActivity = require("../utils/activityLogger");
 
 const createReservation = async (req, res, next) => {
   try {
@@ -84,6 +85,8 @@ const createReservation = async (req, res, next) => {
 
     const io = req.app.get("io");
     if (io) io.to(outletId.toString()).emit("reservationUpdated", reservation);
+
+    await logActivity(req, 'RESERVATION_CREATED', `Created reservation #${reservation._id.toString().slice(-5)}`, 'Reservations');
 
     res.status(201).json({ success: true, message: "Reservation created!", data: reservation });
   } catch (error) {
@@ -190,7 +193,7 @@ const updateReservation = async (req, res, next) => {
           // server-authoritative payment service so each one gets a persisted
           // Payment record (amount always computed from the order's bills).
           const Order = require("../models/orderModel");
-          const { settleOrderPayment, SETTLEABLE_METHODS } = require("../services/orderPaymentService");
+          const { settleOrderPayment } = require("../services/orderPaymentService");
           let orderQuery = Order.find({
               room: updatedReservation.room,
               paymentMethod: "Room Bill",
@@ -200,7 +203,7 @@ const updateReservation = async (req, res, next) => {
           const roomOrders = await orderQuery;
 
           const checkoutMethod =
-              req.body.payments && req.body.payments[0] && SETTLEABLE_METHODS.includes(req.body.payments[0].method)
+              req.body.payments && req.body.payments[0] && req.body.payments[0].method
                   ? req.body.payments[0].method
                   : "Room Bill";
 
@@ -221,6 +224,51 @@ const updateReservation = async (req, res, next) => {
 
           const io = req.app.get("io");
           if (io && updatedRoom) io.to(reservation.outlet.toString()).emit("roomUpdated", updatedRoom);
+      } else if (req.body.status === "Cancelled" && updatedReservation.room) {
+          // Cancelling a reservation must release its room — but only if this
+          // reservation is still the room's current holder, so we never stomp a
+          // newer booking that has since taken the room.
+          const freedRoom = await Room.findOneAndUpdate(
+              { _id: updatedReservation.room, currentReservation: updatedReservation._id },
+              { status: "Available", currentReservation: null },
+              updateOptions
+          );
+          const io = req.app.get("io");
+          if (io && freedRoom) io.to(reservation.outlet.toString()).emit("roomUpdated", freedRoom);
+      }
+
+      // If the reservation was moved to a different room, release the room it
+      // used to occupy — guarded so we only free it when THIS reservation is
+      // still the old room's current holder, so we never stomp a newer booking
+      // that has since taken that room.
+      if (roomChanged && reservation.room) {
+          const freedOldRoom = await Room.findOneAndUpdate(
+              { _id: reservation.room, currentReservation: updatedReservation._id },
+              { status: "Available", currentReservation: null },
+              updateOptions
+          );
+          const io = req.app.get("io");
+          if (io && freedOldRoom) io.to(reservation.outlet.toString()).emit("roomUpdated", freedOldRoom);
+      }
+
+      // Reflect the reservation's status on the newly-assigned room when a move
+      // happens WITHOUT an explicit status transition — the Checked-in /
+      // Checked-out / Cancelled branches above already manage the new room when
+      // status itself changes, so we skip those to avoid double-handling.
+      const HANDLED_ROOM_TRANSITIONS = ["Checked-in", "Checked-out", "Cancelled"];
+      if (roomChanged && updatedReservation.room && !HANDLED_ROOM_TRANSITIONS.includes(req.body.status)) {
+          let newRoomStatus = null;
+          if (updatedReservation.status === "Checked-in") newRoomStatus = "Occupied";
+          else if (updatedReservation.status === "Confirmed") newRoomStatus = "Reserved";
+          if (newRoomStatus) {
+              const claimedRoom = await Room.findByIdAndUpdate(
+                  updatedReservation.room,
+                  { status: newRoomStatus, currentReservation: updatedReservation._id },
+                  updateOptions
+              );
+              const io = req.app.get("io");
+              if (io && claimedRoom) io.to(reservation.outlet.toString()).emit("roomUpdated", claimedRoom);
+          }
       }
 
       if (session) await session.commitTransaction();
@@ -233,6 +281,8 @@ const updateReservation = async (req, res, next) => {
 
     const io = req.app.get("io");
     if (io) io.to(reservation.outlet.toString()).emit("reservationUpdated", updatedReservation);
+
+    await logActivity(req, 'RESERVATION_UPDATED', `Updated reservation #${updatedReservation._id.toString().slice(-5)}`, 'Reservations');
 
     res.status(200).json({ success: true, message: "Reservation updated!", data: updatedReservation });
   } catch (error) {
@@ -262,6 +312,8 @@ const deleteReservation = async (req, res, next) => {
     
     const io = req.app.get("io");
     if (io) io.to(reservation.outlet.toString()).emit("reservationUpdated", { _id: id, deleted: true });
+
+    await logActivity(req, 'RESERVATION_CANCELLED', `Deleted reservation #${id.slice(-5)}`, 'Reservations');
 
     res.status(200).json({ success: true, message: "Reservation deleted!" });
   } catch (error) {
@@ -321,6 +373,8 @@ const checkIn = async (req, res, next) => {
       if (session) session.endSession();
     }
 
+    await logActivity(req, 'RESERVATION_UPDATED', `Checked in reservation #${updatedReservation._id.toString().slice(-5)}`, 'Reservations');
+
     res.status(200).json({ success: true, message: "Checked in successfully!", data: updatedReservation });
   } catch (error) {
     next(error);
@@ -363,7 +417,7 @@ const checkOut = async (req, res, next) => {
         );
 
         const Order = require("../models/orderModel");
-        const { settleOrderPayment, SETTLEABLE_METHODS } = require("../services/orderPaymentService");
+        const { settleOrderPayment } = require("../services/orderPaymentService");
         let orderQuery = Order.find({
             room: reservation.room,
             paymentMethod: "Room Bill",
@@ -373,7 +427,7 @@ const checkOut = async (req, res, next) => {
         const roomOrders = await orderQuery;
 
         const checkoutMethod =
-            req.body.payments && req.body.payments[0] && SETTLEABLE_METHODS.includes(req.body.payments[0].method)
+            req.body.payments && req.body.payments[0] && req.body.payments[0].method
                 ? req.body.payments[0].method
                 : "Room Bill";
 
@@ -406,6 +460,8 @@ const checkOut = async (req, res, next) => {
     } finally {
       if (session) session.endSession();
     }
+
+    await logActivity(req, 'RESERVATION_UPDATED', `Checked out reservation #${updatedReservation._id.toString().slice(-5)}`, 'Reservations');
 
     res.status(200).json({ success: true, message: "Checked out successfully!", data: updatedReservation });
   } catch (error) {

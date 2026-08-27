@@ -1,0 +1,5 @@
+{
+  "legacyWatch": true,
+  "ext": "js,json",
+  "ignore": ["logs/*", "public/uploads/*"]
+}

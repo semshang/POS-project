@@ -83,10 +83,20 @@ const updateOutlet = async (req, res, next) => {
 // Delete Outlet
 const deleteOutlet = async (req, res, next) => {
   try {
-    const outlet = await Outlet.findByIdAndDelete(req.params.id);
+    const outlet = await Outlet.findById(req.params.id);
     if (!outlet) {
       return next(createHttpError(404, "Outlet not found."));
     }
+
+    // Deleting an entire outlet is destructive and cross-tenant-capable, so it is
+    // restricted to the platform super-admin. The route is already Admin-only;
+    // this guard fails closed if the route is ever changed, ensuring a tenant
+    // Owner can never delete another tenant's outlet (or orphan their own) by id.
+    if (req.user.roleName !== 'Admin') {
+      return next(createHttpError(403, "Not authorized to delete this outlet."));
+    }
+
+    await outlet.deleteOne();
     res.status(200).json({ success: true, message: "Outlet deleted successfully!" });
   } catch (error) {
     next(error);

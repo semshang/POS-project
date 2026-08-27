@@ -14,7 +14,7 @@ import { RootState } from '../../store';
 export const FoodManagementScreen = ({ navigation }: any) => {
   const user = useSelector((state: RootState) => state.auth.user);
   const [activeTab, setActiveTab] = useState<'Items' | 'Categories'>('Items');
-  
+
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +52,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
         apiClient.get('/menu'),
         apiClient.get('/category')
       ]);
-      
+
       if (menuRes.data?.menuItems) setMenuItems(menuRes.data.menuItems);
       else if (menuRes.data?.data) setMenuItems(menuRes.data.data);
       else if (Array.isArray(menuRes.data)) setMenuItems(menuRes.data);
@@ -110,7 +110,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
       Alert.alert('Error', 'Please fill required fields (Name, Price, Category)');
       return;
     }
-    
+
     try {
       setIsSubmitting(true);
       const formData = new FormData();
@@ -122,7 +122,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
       formData.append('preparationTime', itemPrepTime);
       formData.append('isAvailable', String(itemIsAvailable));
       formData.append('isTodaysSpecial', String(itemIsSpecial));
-      
+
       if (itemImageUri && !itemImageUri.startsWith('http') && !itemImageUri.startsWith('/')) {
         const localUri = itemImageUri;
         const filename = localUri.split('/').pop() || 'image.jpg';
@@ -130,22 +130,22 @@ export const FoodManagementScreen = ({ navigation }: any) => {
         const type = match ? `image/${match[1]}` : `image`;
         formData.append('image', { uri: localUri, name: filename, type } as any);
       } else if (itemImageUri) {
-         formData.append('image', itemImageUri);
+        formData.append('image', itemImageUri);
       }
 
       if (editingItemId) {
-        console.log("=== FOOD MGMT SAVE PAYLOAD (PUT) ===", JSON.stringify(Object.fromEntries((formData as any)._parts), null, 2));
-        const res = await apiClient.put(`/menu/${editingItemId}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        console.log("=== FOOD MGMT SAVE RESPONSE ===", res.status, JSON.stringify(res.data, null, 2));
+        if (__DEV__) console.log("=== FOOD MGMT SAVE PAYLOAD (PUT) ===", JSON.stringify(Object.fromEntries((formData as any)._parts), null, 2));
+        // Don't hard-code the Content-Type: React Native/axios must set
+        // 'multipart/form-data; boundary=...' itself, or the server can't parse the fields.
+        const res = await apiClient.put(`/menu/${editingItemId}`, formData);
+        if (__DEV__) console.log("=== FOOD MGMT SAVE RESPONSE ===", res.status, JSON.stringify(res.data, null, 2));
         Alert.alert('Success', 'Item updated successfully');
       } else {
-        console.log("=== FOOD MGMT SAVE PAYLOAD (POST) ===", JSON.stringify(Object.fromEntries((formData as any)._parts), null, 2));
-        const res = await apiClient.post('/menu', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        console.log("=== FOOD MGMT SAVE RESPONSE ===", res.status, JSON.stringify(res.data, null, 2));
+        if (__DEV__) console.log("=== FOOD MGMT SAVE PAYLOAD (POST) ===", JSON.stringify(Object.fromEntries((formData as any)._parts), null, 2));
+        // Don't hard-code the Content-Type: React Native/axios must set
+        // 'multipart/form-data; boundary=...' itself, or the server can't parse the fields.
+        const res = await apiClient.post('/menu', formData);
+        if (__DEV__) console.log("=== FOOD MGMT SAVE RESPONSE ===", res.status, JSON.stringify(res.data, null, 2));
         Alert.alert('Success', 'Item created successfully');
       }
       setItemModalVisible(false);
@@ -161,7 +161,8 @@ export const FoodManagementScreen = ({ navigation }: any) => {
   const deleteItem = (id: string) => {
     Alert.alert('Confirm Delete', 'Are you sure you want to delete this food item?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
           const previousItems = [...menuItems];
           setMenuItems(prev => prev.filter(item => item._id !== id));
           try {
@@ -170,7 +171,8 @@ export const FoodManagementScreen = ({ navigation }: any) => {
             setMenuItems(previousItems);
             Alert.alert('Error', 'Failed to delete');
           }
-      }}
+        }
+      }
     ]);
   };
 
@@ -192,7 +194,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
       if (editingCatId) {
         await apiClient.put(`/category/${editingCatId}`, { name: catName });
       } else {
-        await apiClient.post('/category', { name: catName, outlet: user?.outlet });
+        await apiClient.post('/category', { name: catName });
       }
       setCategoryModalVisible(false);
       fetchData();
@@ -206,7 +208,8 @@ export const FoodManagementScreen = ({ navigation }: any) => {
   const deleteCategory = (id: string) => {
     Alert.alert('Confirm Delete', 'Are you sure you want to delete this category?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
           const previousCategories = [...categories];
           setCategories(prev => prev.filter(cat => cat._id !== id));
           try {
@@ -215,12 +218,13 @@ export const FoodManagementScreen = ({ navigation }: any) => {
             setCategories(previousCategories);
             Alert.alert('Error', 'Failed to delete');
           }
-      }}
+        }
+      }
     ]);
   };
 
-  const filteredMenu = menuItems.filter(item => 
-    item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const filteredMenu = menuItems.filter(item =>
+    item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.categoryId?.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -252,8 +256,8 @@ export const FoodManagementScreen = ({ navigation }: any) => {
       {/* Search Bar */}
       {activeTab === 'Items' && (
         <View style={styles.searchContainer}>
-          <Input 
-            placeholder="Search food items..." 
+          <Input
+            placeholder="Search food items..."
             value={searchQuery}
             onChangeText={setSearchQuery}
             leftIcon={<Search size={20} color={colors.subtext} />}
@@ -273,9 +277,9 @@ export const FoodManagementScreen = ({ navigation }: any) => {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <Image 
-                  source={{ uri: item.image?.startsWith('http') ? item.image : `${getApiBaseUrl()}${item.image}` }} 
-                  style={{ width: 60, height: 60, borderRadius: 8, marginRight: 12 }}                
+                <Image
+                  source={{ uri: item.image?.startsWith('http') ? item.image : `${getApiBaseUrl()}${item.image}` }}
+                  style={{ width: 60, height: 60, borderRadius: 8, marginRight: 12 }}
                   defaultSource={{ uri: `https://ui-avatars.com/api/?name=${item.name.charAt(0)}` }}
                 />
                 <View style={{ flex: 1, marginLeft: 12 }}>
@@ -327,9 +331,9 @@ export const FoodManagementScreen = ({ navigation }: any) => {
               <Text style={[typography.h2, { color: colors.white }]}>{editingItemId ? 'Edit Item' : 'Add Item'}</Text>
               <TouchableOpacity onPress={() => setItemModalVisible(false)}><X color={colors.white} size={24} /></TouchableOpacity>
             </View>
-            
+
             <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }}>
-              
+
               <TouchableOpacity style={[styles.imagePicker, { borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'transparent' }]} onPress={pickImage}>
                 {itemImageUri ? (
                   <Image source={{ uri: itemImageUri.startsWith('/') ? `${getApiBaseUrl()}${itemImageUri}` : itemImageUri }} style={{ width: '100%', height: '100%', borderRadius: 12 }} resizeMode="contain" />
@@ -343,19 +347,19 @@ export const FoodManagementScreen = ({ navigation }: any) => {
 
               <Input variant="glass" label="Name" placeholder="e.g. Chicken Momo" value={itemName} onChangeText={setItemName} />
 
-              
+
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}><Input variant="glass" label="Price (Rs)" keyboardType="numeric" placeholder="450" value={itemPrice} onChangeText={setItemPrice} /></View>
                 <View style={{ flex: 1 }}><Input variant="glass" label="Discount (Rs)" keyboardType="numeric" placeholder="0" value={itemDiscount} onChangeText={setItemDiscount} /></View>
               </View>
-              
+
               <Input variant="glass" label="Preparation Time (Mins)" keyboardType="numeric" placeholder="15" value={itemPrepTime} onChangeText={setItemPrepTime} />
 
               <Text style={[typography.body2, { marginBottom: 8, color: colors.white, fontWeight: '500' }]}>Category</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
                 {categories.map(cat => (
-                  <TouchableOpacity 
-                    key={cat._id} 
+                  <TouchableOpacity
+                    key={cat._id}
                     style={[styles.catSelectBtn, { borderColor: 'rgba(255,255,255,0.3)' }, itemCategoryId === cat._id && { backgroundColor: colors.white, borderColor: colors.white }]}
                     onPress={() => setItemCategoryId(cat._id)}
                   >
@@ -385,7 +389,7 @@ export const FoodManagementScreen = ({ navigation }: any) => {
       <Modal visible={categoryModalVisible} animationType="fade" transparent>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { maxHeight: 'auto' }]}>
-             <View style={styles.modalHeader}>
+            <View style={styles.modalHeader}>
               <Text style={typography.h2}>{editingCatId ? 'Edit Category' : 'Add Category'}</Text>
               <TouchableOpacity onPress={() => setCategoryModalVisible(false)}><X color={colors.text} size={24} /></TouchableOpacity>
             </View>

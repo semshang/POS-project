@@ -15,7 +15,6 @@ const runMigration = async () => {
                 "RoomManagement": ["View", "Create", "Edit", "Delete", "Approve", "Restore"],
                 "PaymentManagement": ["View", "Create", "Edit", "Delete", "Approve Refunds", "Export Reports"],
                 "FoodManagement": ["View", "Create", "Edit", "Delete", "Enable", "Disable"],
-                "StaffManagement": ["View", "Create", "Edit", "Delete", "Assign Roles", "Change Passwords"],
                 "RoleManagement": ["View", "Create", "Edit", "Delete"],
                 "Orders": ["View", "Create", "Edit", "Delete"]
             },

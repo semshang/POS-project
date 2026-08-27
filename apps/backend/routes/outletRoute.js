@@ -29,6 +29,6 @@ router.route("/settings")
 router.route("/:id")
   .get(getOutletById)
   .put(checkRole(["Owner", "Admin", "Outlet Manager"]), validateBody(outletSchema.partial()), updateOutlet)
-  .delete(checkRole(["Owner", "Admin"]), deleteOutlet);
+  .delete(checkRole(["Admin"]), deleteOutlet);
 
 module.exports = router;

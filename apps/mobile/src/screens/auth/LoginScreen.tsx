@@ -57,14 +57,16 @@ export const LoginScreen = ({ navigation }: any) => {
               
               {/* Logo Section */}
               <View style={styles.header}>
-                <View style={styles.logoPlaceholder}>
-                  <Text style={styles.logoText}>POS</Text>
-                </View>
-                
+                <Image
+                  source={require('../../../assets/logo.png')}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+
                 <Text style={styles.welcomeText}>Welcome to</Text>
-                <Text style={styles.titleText}>Multi-Tenant</Text>
-                <Text style={styles.titleText}>POS System</Text>
-                <Text style={styles.taglineText}>Please sign in to access your resort.</Text>
+                <Text style={styles.titleText}>Paradise Inn</Text>
+                <Text style={styles.titleText}>Kulekhani Resort</Text>
+                <Text style={styles.taglineText}>Hospitality. Comfort. Paradise.</Text>
               </View>
 
               {/* Form Section */}
@@ -105,10 +107,10 @@ export const LoginScreen = ({ navigation }: any) => {
               <View style={styles.footer}>
                 <View style={styles.footerLineContainer}>
                   <View style={styles.footerLine} />
-                  <Text style={styles.footerTitle}>SECURE LOGIN</Text>
+                  <Text style={styles.footerTitle}>PARADISE INN KULEKHANI</Text>
                   <View style={styles.footerLine} />
                 </View>
-                <Text style={styles.copyright}>© 2024 Point of Sale Platform</Text>
+                <Text style={styles.copyright}>© 2024 Paradise Inn Kulekhani Pvt. Ltd.</Text>
                 <Text style={styles.copyright}>All rights reserved.</Text>
               </View>
 
@@ -138,19 +140,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  logoPlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  logoText: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#10b981', // Fallback color
+  logo: {
+    width: '100%',
+    height: 100, // Reduced height to fit on small screens
+    marginBottom: 5,
+    transform: [{ scale: 1.2 }],
   },
   welcomeText: {
     ...typography.h3,

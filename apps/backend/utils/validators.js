@@ -3,26 +3,6 @@ const { z } = require("zod");
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 const objectIdSchema = z.string().regex(objectIdRegex, { message: "Invalid ObjectId format" });
 
-const registerSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters long" }),
-  email: z.string().email({ message: "Invalid email format" }),
-  phone: z.string().regex(/^\d{10}$/, { message: "Phone number must be a 10-digit number" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters long" }),
-  username: z.string().min(3, { message: "Username must be at least 3 characters long" }),
-  profilePicture: z.string().optional(),
-  gender: z.enum(["Male", "Female", "Other"]).optional(),
-  dateOfBirth: z.string().optional().nullable(),
-  address: z.string().optional(),
-  emergencyContact: z.string().optional(),
-  department: z.enum(["Reception", "Kitchen", "Waiters", "House Keeping", "Cashier", "Manager", "Security", "Drivers", "Maintenance", "Garden Staff", "Others"]).optional(),
-  role: z.union([z.string(), objectIdSchema]),
-  monthlySalary: z.number().nonnegative().optional(),
-  joiningDate: z.string().optional().nullable(),
-  workingHours: z.number().positive().optional(),
-  shiftTimings: z.string().optional(),
-  outlet: objectIdSchema.optional().nullable()
-});
-
 const loginSchema = z.object({
   email: z.string().email({ message: "Invalid email format" }),
   password: z.string().min(1, { message: "Password is required" })
@@ -114,17 +94,25 @@ const categorySchema = z.object({
   outlet: objectIdSchema.optional()
 });
 
+// Multipart/form-data transmits every field as a string, so booleans arrive as
+// "true"/"false". Coerce those to real booleans BEFORE validation runs.
+// (z.coerce.boolean() can't be used here — it treats the non-empty string "false" as true.)
+const formBoolean = z.preprocess(
+  (v) => (typeof v === "string" ? v === "true" : v),
+  z.boolean()
+);
+
 const menuItemSchema = z.object({
   name: z.string().min(2, { message: "Menu item name must be at least 2 characters long" }),
   description: z.string().optional(),
   price: z.coerce.number().positive({ message: "Price must be a positive number" }),
   image: z.string().optional(),
   dietaryTags: z.enum(["Vegetarian", "Non-Vegetarian", "Vegan", "None"]).optional(),
-  isAvailable: z.boolean().optional(),
+  isAvailable: formBoolean.optional(),
   prepStation: z.enum(["Kitchen", "Bar", "Dessert", "None"]).optional(),
   discount: z.coerce.number().min(0).optional(),
   preparationTime: z.coerce.number().min(0).optional(),
-  isTodaysSpecial: z.boolean().optional(),
+  isTodaysSpecial: formBoolean.optional(),
   categoryId: objectIdSchema,
   outlet: objectIdSchema.optional()
 });
@@ -137,30 +125,6 @@ const verifyPaymentSchema = z.object({
   razorpay_order_id: z.string().min(1, { message: "Razorpay order ID is required" }),
   razorpay_payment_id: z.string().min(1, { message: "Razorpay payment ID is required" }),
   razorpay_signature: z.string().min(1, { message: "Razorpay signature is required" })
-});
-
-const updateStaffSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters long" }).optional(),
-  email: z.string().email({ message: "Invalid email format" }).optional(),
-  phone: z.string().regex(/^\d{10}$/, { message: "Phone number must be a 10-digit number" }).optional(),
-  username: z.string().min(3, { message: "Username must be at least 3 characters long" }).optional(),
-  profilePicture: z.string().optional(),
-  gender: z.enum(["Male", "Female", "Other"]).optional(),
-  dateOfBirth: z.string().optional().nullable(),
-  address: z.string().optional(),
-  emergencyContact: z.string().optional(),
-  department: z.enum(["Reception", "Kitchen", "Waiters", "House Keeping", "Cashier", "Manager", "Security", "Drivers", "Maintenance", "Garden Staff", "Others"]).optional(),
-  role: z.union([z.string(), objectIdSchema]).optional(),
-  monthlySalary: z.number().nonnegative().optional(),
-  joiningDate: z.string().optional().nullable(),
-  workingHours: z.number().positive().optional(),
-  shiftTimings: z.string().optional(),
-  outlet: objectIdSchema.optional().nullable(),
-  isEnabled: z.boolean().optional()
-}).strict();
-
-const resetPasswordSchema = z.object({
-  newPassword: z.string().min(6, { message: "Password must be at least 6 characters long" })
 });
 
 const roleSchemaZod = z.object({
@@ -301,15 +265,14 @@ const addPaymentMethodSchema = z.object({
   name: z.string().min(1, "Payment method name is required"),
   qrImage: z.string().optional(),
   description: z.string().optional(),
-  isActive: z.boolean().optional(),
-  isCash: z.boolean().optional(),
+  isActive: formBoolean.optional(),
+  isCash: formBoolean.optional(),
   outlet: objectIdSchema.optional().nullable()
 });
 
 const updatePaymentMethodSchema = addPaymentMethodSchema.partial().strict();
 
 module.exports = {
-  registerSchema,
   loginSchema,
   outletSchema,
   orderSchema,
@@ -322,8 +285,6 @@ module.exports = {
   objectIdSchema,
   createPaymentOrderSchema,
   verifyPaymentSchema,
-  updateStaffSchema,
-  resetPasswordSchema,
   roleSchemaZod,
   addProductSchema,
   updateProductSchema,

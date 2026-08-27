@@ -11,6 +11,11 @@ const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const User = require("./models/userModel");
 const app = express();
+// Behind a reverse proxy (nginx/Caddy/hosting load balancer) in production,
+// trust the first proxy hop so express-rate-limit keys on the real client IP
+// (X-Forwarded-For) and `secure` cookies are honored. Match the number to the
+// count of proxies in front of the app (documented in DEPLOYMENT.md).
+app.set("trust proxy", 1);
 
 
 const mongoose = require("mongoose");
@@ -81,9 +86,11 @@ app.use(cors({
 app.use('/api/payment/webhook-verification', express.raw({ type: 'application/json' }));
 const compression = require("compression");
 app.use(compression());
-const statusMonitor = require('express-status-monitor');
-app.use(statusMonitor({ path: '/api/status' }));
-app.use(express.json()); // parse incoming request in json format
+// express-status-monitor was removed: it bundles its own socket.io v2 and
+// lazily attaches it to the default "/socket.io" path, hijacking the app's
+// socket.io v4 handshake and breaking realtime for the mobile client
+// (clients saw connect_error "server error"). Health is covered by /api/health.
+app.use(express.json({ limit: "1mb" })); // parse JSON bodies; cap size (image uploads use multer/multipart, not JSON)
 app.use(cookieParser());
 
 const morgan = require("morgan");
@@ -139,7 +146,16 @@ const { Server } = require("socket.io");
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
-        origin: true,
+        // Use the same allowlist as the REST API (allowedOrigins above) instead
+        // of reflecting any origin. Native mobile clients send no Origin header
+        // during the socket handshake and remain allowed.
+        origin: function (origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) {
+                callback(null, true);
+            } else {
+                callback(new Error("Not allowed by CORS"));
+            }
+        },
         methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
         credentials: true
     }

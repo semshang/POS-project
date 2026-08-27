@@ -27,7 +27,10 @@ export const AddInventoryScreen = ({ navigation }: any) => {
   const fetchCategories = async () => {
     try {
       const res = await apiClient.get('/category');
-      setCategories(res.data?.data || []);
+      // The /category endpoint returns the array under `categories` (see
+      // categoryController.getCategories), not `data`. Menu screens read
+      // `res.data.categories`; this screen must match or the picker is empty.
+      setCategories(res.data?.categories || []);
     } catch(e) {}
   };
 

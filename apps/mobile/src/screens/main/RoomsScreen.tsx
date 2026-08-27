@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Menu, Plus, Trash2, Edit3, X, CheckCircle2, AlertCircle, Sparkles, Utensils, CreditCard } from 'lucide-react-native';
@@ -33,6 +33,8 @@ export const RoomsScreen = ({ navigation }: any) => {
   const [checkInClientRequestId, setCheckInClientRequestId] = useState('');
 
   const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [roomNo, setRoomNo] = useState('');
   const [roomName, setRoomName] = useState('');
   const [roomType, setRoomType] = useState('');
@@ -119,12 +121,15 @@ export const RoomsScreen = ({ navigation }: any) => {
   };
 
   const saveRoom = async () => {
+    if (savingRef.current) return; // guard: ignore rapid double-taps that create duplicate requests
     if (!roomNo.trim() || !roomType.trim()) return StatusModal.showError('Room Number and Type are required.');
     const price = Number(pricePerNight);
     if (isNaN(price) || price < 0) return StatusModal.showError('Invalid Price. Must be 0 or greater.');
     const cap = Number(capacity);
     if (isNaN(cap) || cap <= 0) return StatusModal.showError('Invalid Capacity. Must be greater than 0.');
 
+    savingRef.current = true;
+    setIsSaving(true);
     try {
       const payload = {
         roomNo: roomNo.trim(),
@@ -149,6 +154,9 @@ export const RoomsScreen = ({ navigation }: any) => {
       StatusModal.showSuccess(editingRoom ? 'Room updated successfully' : 'Room added successfully');
     } catch (e: any) {
       StatusModal.showError(e.response?.data?.message || 'Failed to save room');
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
   };
 
@@ -199,10 +207,12 @@ export const RoomsScreen = ({ navigation }: any) => {
         clientRequestId: checkInClientRequestId
       };
 
-      console.log("=== CHECK-IN PAYLOAD ===", JSON.stringify(payload, null, 2));
+      if (__DEV__) console.log("=== CHECK-IN PAYLOAD ===", JSON.stringify(payload, null, 2));
       const response = await apiClient.post('/reservation', payload);
-      console.log("=== CHECK-IN RESPONSE STATUS ===", response.status);
-      console.log("=== CHECK-IN RESPONSE BODY ===", JSON.stringify(response.data, null, 2));
+      if (__DEV__) {
+        console.log("=== CHECK-IN RESPONSE STATUS ===", response.status);
+        console.log("=== CHECK-IN RESPONSE BODY ===", JSON.stringify(response.data, null, 2));
+      }
 
       Alert.alert('Success', 'Guest Checked In!');
       setCheckInModalVisible(false);
@@ -286,7 +296,16 @@ export const RoomsScreen = ({ navigation }: any) => {
   };
 
   const activeReservation = selectedRoom ? reservations.find(r => r.room?._id === selectedRoom._id && (r.status === 'Checked-in' || r.status === 'Confirmed')) : null;
-  const roomOrders = selectedRoom ? orders.filter(o => o.room?._id === selectedRoom._id && (o.orderStatus !== 'Completed' || o.paymentMethod === 'Room Bill')) : [];
+  // Only surface orders that are a genuine OUTSTANDING charge for the current
+  // stay — an active kitchen order, or a Room Bill still to be settled. Exclude
+  // anything already Paid or Cancelled, so a previous guest's settled room-bill
+  // orders don't reappear as phantom charges for the next occupant of this room.
+  const roomOrders = selectedRoom ? orders.filter(o =>
+    o.room?._id === selectedRoom._id &&
+    o.paymentStatus !== 'Paid' &&
+    o.orderStatus !== 'Cancelled' &&
+    (o.orderStatus !== 'Completed' || o.paymentMethod === 'Room Bill')
+  ) : [];
 
   const renderRoomDetails = () => (
     <Card style={[styles.selectedSection, isTablet && { flex: 1, margin: 0, elevation: 0, borderRadius: 0 }, { padding: 24, borderRadius: 24, backgroundColor: colors.creamBg || '#F4EFE6', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 10 }]}>
@@ -498,7 +517,7 @@ export const RoomsScreen = ({ navigation }: any) => {
                 </TouchableOpacity>
               </View>
 
-              <Button title="Save Room" onPress={saveRoom} style={{ marginTop: 24, marginBottom: 20 }} />
+              <Button title="Save Room" onPress={saveRoom} disabled={isSaving} loading={isSaving} style={{ marginTop: 24, marginBottom: 20 }} />
             </ScrollView>
           </View>
         </View>

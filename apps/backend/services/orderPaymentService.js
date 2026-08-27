@@ -3,11 +3,6 @@ const mongoose = require("mongoose");
 const Order = require("../models/orderModel");
 const Payment = require("../models/paymentModel");
 
-// Methods the server itself can settle. Online gateways (eSewa/Khalti/
-// FonePay/QR) require server-side verification that does not exist yet, so
-// they must be rejected rather than trusted from a client confirmation.
-const SETTLEABLE_METHODS = ["Cash", "Room Bill"];
-
 const withSession = (session) => (session ? { session } : {});
 
 /**
@@ -38,12 +33,8 @@ async function settleOrderPayment({
     session: providedSession,
     app,
 }) {
-    if (!SETTLEABLE_METHODS.includes(method)) {
-        throw createHttpError(
-            400,
-            `Payment method '${method}' cannot be confirmed by the server. ` +
-                `Only Cash and Room Bill settlements are supported; online payment verification is not implemented.`
-        );
+    if (!method || typeof method !== "string" || !method.trim()) {
+        throw createHttpError(400, "A payment method is required to settle an order.");
     }
     if (!userId) {
         throw createHttpError(403, "Payment settlement requires an authenticated user.");
@@ -185,4 +176,4 @@ async function claimOrderCompletion({ order, method, amount, session }) {
     return { order: updated, newlyCompleted: prevStatus !== "Completed" };
 }
 
-module.exports = { settleOrderPayment, SETTLEABLE_METHODS };
+module.exports = { settleOrderPayment };
