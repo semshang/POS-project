@@ -15,6 +15,15 @@ export interface OfflineOrder {
   [key: string]: any;
 }
 
+export interface OfflineRoom {
+  _offlineId?: string;
+  savedAt?: string;
+  roomNo: string;
+  [key: string]: any;
+}
+
+const OFFLINE_ROOMS_KEY = '@offline_new_rooms';
+
 export interface OfflineReservationAction {
   reservationId: string;
   actionType: string;
@@ -22,6 +31,43 @@ export interface OfflineReservationAction {
   savedAt?: string;
   [key: string]: any;
 }
+
+export const saveRoomOffline = async (roomData: any): Promise<void> => {
+  try {
+    const existingRoomsStr = await AsyncStorage.getItem(OFFLINE_ROOMS_KEY);
+    const existingRooms: OfflineRoom[] = existingRoomsStr ? JSON.parse(existingRoomsStr) : [];
+    const newRoom: OfflineRoom = {
+      ...roomData,
+      _offlineId: Date.now().toString(),
+      savedAt: new Date().toISOString()
+    };
+    existingRooms.push(newRoom);
+    await AsyncStorage.setItem(OFFLINE_ROOMS_KEY, JSON.stringify(existingRooms));
+  } catch (error) {
+    console.error('Failed to save offline room:', error);
+  }
+};
+
+export const getOfflineRooms = async (): Promise<OfflineRoom[]> => {
+  try {
+    const existingRoomsStr = await AsyncStorage.getItem(OFFLINE_ROOMS_KEY);
+    return existingRoomsStr ? JSON.parse(existingRoomsStr) : [];
+  } catch (error) {
+    return [];
+  }
+};
+
+export const discardOfflineRoom = async (offlineId: string): Promise<void> => {
+  try {
+    const existingRoomsStr = await AsyncStorage.getItem(OFFLINE_ROOMS_KEY);
+    if (!existingRoomsStr) return;
+    let existingRooms: OfflineRoom[] = JSON.parse(existingRoomsStr);
+    existingRooms = existingRooms.filter(r => r._offlineId !== offlineId);
+    await AsyncStorage.setItem(OFFLINE_ROOMS_KEY, JSON.stringify(existingRooms));
+  } catch (error) {
+    console.error('Failed to discard offline room:', error);
+  }
+};
 
 export const saveOrderOffline = async (orderData: any): Promise<void> => {
   try {
@@ -55,6 +101,8 @@ export const saveOrderOffline = async (orderData: any): Promise<void> => {
   }
 };
 
+import { DeviceEventEmitter } from 'react-native';
+
 export const syncOfflineOrders = async (): Promise<void> => {
   try {
     const state = await NetInfo.fetch();
@@ -67,34 +115,123 @@ export const syncOfflineOrders = async (): Promise<void> => {
     if (!existingOrdersStr) return;
 
     const existingOrders: OfflineOrder[] = JSON.parse(existingOrdersStr);
-    if (existingOrders.length === 0) return;
+    const pendingOrders = existingOrders.filter(o => !o.syncError); // Only automatically sync if it hasn't hard-failed before
+    if (pendingOrders.length === 0) return;
 
-    console.log(`Starting sync for ${existingOrders.length} offline orders...`);
-    const failedOrders: OfflineOrder[] = [];
+    console.log(`Starting sync for ${pendingOrders.length} offline orders...`);
+    let finalOrders: OfflineOrder[] = [...existingOrders];
+    let didSync = false;
 
-    for (const order of existingOrders) {
+    for (const order of pendingOrders) {
       try {
-        const { _offlineId, savedAt, ...orderPayload } = order;
+        const { _offlineId, savedAt, syncError, ...orderPayload } = order;
 
-        // apiClient uses the current EXPO_PUBLIC_API_URL and retrieves the
-        // fresh token from SecureStore via its request interceptor.
         await apiClient.post('/order', orderPayload);
         console.log(`Successfully synced offline order: ${_offlineId}`);
+        // Remove from final array
+        finalOrders = finalOrders.filter(o => o._offlineId !== _offlineId);
+        didSync = true;
       } catch (err: any) {
-        console.error(`Failed to sync order ${order._offlineId}:`, err?.message || err);
-        failedOrders.push(order);
+        const backendErrorMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Unknown error';
+        console.error(`Failed to sync order ${order._offlineId}:`, backendErrorMsg);
+        
+        // Update the order in final array with the error message so the user can see it
+        finalOrders = finalOrders.map(o => 
+          o._offlineId === order._offlineId ? { ...o, syncError: backendErrorMsg } : o
+        );
+        didSync = true;
       }
     }
 
-    if (failedOrders.length !== existingOrders.length) {
-      await AsyncStorage.setItem(OFFLINE_ORDERS_KEY, JSON.stringify(failedOrders));
-      console.log(`Sync complete. ${existingOrders.length - failedOrders.length} orders synced, ${failedOrders.length} orders pending.`);
-    } else {
-      console.log('Sync failed for all orders.');
+    await AsyncStorage.setItem(OFFLINE_ORDERS_KEY, JSON.stringify(finalOrders));
+    
+    if (didSync) {
+      DeviceEventEmitter.emit('offlineSyncComplete');
     }
-
+    
   } catch (error) {
     console.error('Error during offline sync:', error);
+  }
+};
+
+export const syncOfflineRooms = async (): Promise<void> => {
+  try {
+    const state = await NetInfo.fetch();
+    if (!state.isConnected) return;
+
+    const existingRoomsStr = await AsyncStorage.getItem(OFFLINE_ROOMS_KEY);
+    if (!existingRoomsStr) return;
+
+    let existingRooms: OfflineRoom[] = JSON.parse(existingRoomsStr);
+    const pendingRooms = existingRooms.filter(r => !r.syncError);
+
+    if (pendingRooms.length === 0) return;
+
+    console.log(`Starting sync for ${pendingRooms.length} offline rooms...`);
+    let finalRooms: OfflineRoom[] = [...existingRooms];
+    let didSync = false;
+
+    for (const room of pendingRooms) {
+      try {
+        const { _offlineId, savedAt, syncError, ...roomPayload } = room;
+
+        await apiClient.post('/room', roomPayload);
+        console.log(`Successfully synced offline room: ${_offlineId}`);
+        finalRooms = finalRooms.filter(r => r._offlineId !== _offlineId);
+        didSync = true;
+      } catch (err: any) {
+        const backendErrorMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Unknown error';
+        console.error(`Failed to sync room ${room._offlineId}:`, backendErrorMsg);
+        
+        finalRooms = finalRooms.map(r => 
+          r._offlineId === room._offlineId ? { ...r, syncError: backendErrorMsg } : r
+        );
+        didSync = true;
+      }
+    }
+
+    await AsyncStorage.setItem(OFFLINE_ROOMS_KEY, JSON.stringify(finalRooms));
+    
+    if (didSync) {
+      DeviceEventEmitter.emit('offlineSyncComplete');
+    }
+    
+  } catch (error) {
+    console.error('Error during offline room sync:', error);
+  }
+};
+
+// Add a helper to fetch pending orders for the UI
+export const getOfflineOrders = async (): Promise<OfflineOrder[]> => {
+  try {
+    const str = await AsyncStorage.getItem(OFFLINE_ORDERS_KEY);
+    return str ? JSON.parse(str) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const discardOfflineOrder = async (offlineId: string): Promise<void> => {
+  try {
+    const str = await AsyncStorage.getItem(OFFLINE_ORDERS_KEY);
+    if (!str) return;
+    const orders: OfflineOrder[] = JSON.parse(str);
+    const filtered = orders.filter(o => o._offlineId !== offlineId);
+    await AsyncStorage.setItem(OFFLINE_ORDERS_KEY, JSON.stringify(filtered));
+  } catch (e) {
+    console.error('Failed to discard offline order', e);
+  }
+};
+
+export const updateOfflineOrder = async (offlineId: string, updates: Partial<OfflineOrder>): Promise<void> => {
+  try {
+    const str = await AsyncStorage.getItem(OFFLINE_ORDERS_KEY);
+    if (!str) return;
+    const orders: OfflineOrder[] = JSON.parse(str);
+    const updated = orders.map(o => o._offlineId === offlineId ? { ...o, ...updates, syncError: undefined } : o);
+    await AsyncStorage.setItem(OFFLINE_ORDERS_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('Failed to update offline order', e);
   }
 };
 

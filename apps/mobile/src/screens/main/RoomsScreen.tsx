@@ -52,6 +52,8 @@ export const RoomsScreen = ({ navigation }: any) => {
   const [passportNo, setPassportNo] = useState('');
   const [checkInNights, setCheckInNights] = useState('1');
 
+  const [isOffline, setIsOffline] = useState(false);
+
   useEffect(() => {
     fetchData();
 
@@ -69,23 +71,64 @@ export const RoomsScreen = ({ navigation }: any) => {
   const fetchData = async () => {
     try {
       setLoading(true);
+      
+      const { default: NetInfo } = await import('@react-native-community/netinfo');
+      const offline = await NetInfo.fetch().then(s => !s.isConnected);
+      setIsOffline(offline);
+
+      if (offline) {
+        const { getCachedData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+        const { getOfflineRooms } = await import('../../utils/syncManager');
+        const cachedRooms = await getCachedData(CACHE_KEYS.ROOMS) || [];
+        const offlineNewRooms = await getOfflineRooms();
+        const cachedRes = await getCachedData(CACHE_KEYS.RESERVATIONS);
+        const cachedOrders = await getCachedData(CACHE_KEYS.ORDERS);
+
+        const allRooms = [...cachedRooms, ...offlineNewRooms];
+        setRooms(allRooms);
+        if (selectedRoom) {
+          const updatedSelected = allRooms.find((r: any) => r._id === selectedRoom._id || r._offlineId === selectedRoom._offlineId);
+          if (updatedSelected) setSelectedRoom(updatedSelected);
+        }
+        
+        if (cachedRes) setReservations(cachedRes);
+        if (cachedOrders) setOrders(cachedOrders);
+        return;
+      }
+
       const [roomsRes, resRes, ordersRes] = await Promise.all([
         apiClient.get('/room'),
         apiClient.get('/reservation'),
         apiClient.get('/order')
       ]);
 
+      let newRooms = roomsRes.data?.data || [];
+      let newRes = resRes.data?.data || [];
+      let newOrders = ordersRes.data?.data || [];
+
       if (roomsRes.data?.data) {
-        setRooms(roomsRes.data.data);
+        setRooms(newRooms);
         if (selectedRoom) {
-          const updatedSelected = roomsRes.data.data.find((r: any) => r._id === selectedRoom._id);
+          const updatedSelected = newRooms.find((r: any) => r._id === selectedRoom._id);
           if (updatedSelected) setSelectedRoom(updatedSelected);
         }
       }
-      if (resRes.data?.data) setReservations(resRes.data.data);
-      if (ordersRes.data?.data) setOrders(ordersRes.data.data);
+      if (resRes.data?.data) setReservations(newRes);
+      if (ordersRes.data?.data) setOrders(newOrders);
+
+      const { cacheData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+      await cacheData(CACHE_KEYS.ROOMS, newRooms);
+      await cacheData(CACHE_KEYS.RESERVATIONS, newRes);
+      // We could cache orders too, but OrdersScreen usually does it. Caching here keeps Rooms screen synced.
+
     } catch (e) {
       console.log('Error fetching data', e);
+      const { getCachedData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+      const cachedRooms = await getCachedData(CACHE_KEYS.ROOMS);
+      if (cachedRooms) {
+        setRooms(cachedRooms);
+        setIsOffline(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -144,14 +187,26 @@ export const RoomsScreen = ({ navigation }: any) => {
         status: roomStatus
       };
 
-      if (editingRoom) {
-        await apiClient.put(`/room/${editingRoom._id}`, payload);
+      if (isOffline) {
+        if (editingRoom) {
+          StatusModal.showError('Editing rooms offline is not supported.');
+        } else {
+          const { saveRoomOffline } = await import('../../utils/syncManager');
+          await saveRoomOffline(payload);
+          setRoomModalVisible(false);
+          await fetchData();
+          StatusModal.showSuccess('Room saved offline. Will sync when online.');
+        }
       } else {
-        await apiClient.post('/room', payload);
+        if (editingRoom) {
+          await apiClient.put(`/room/${editingRoom._id}`, payload);
+        } else {
+          await apiClient.post('/room', payload);
+        }
+        setRoomModalVisible(false);
+        await fetchData();
+        StatusModal.showSuccess(editingRoom ? 'Room updated successfully' : 'Room added successfully');
       }
-      setRoomModalVisible(false);
-      await fetchData();
-      StatusModal.showSuccess(editingRoom ? 'Room updated successfully' : 'Room added successfully');
     } catch (e: any) {
       StatusModal.showError(e.response?.data?.message || 'Failed to save room');
     } finally {
@@ -279,7 +334,7 @@ export const RoomsScreen = ({ navigation }: any) => {
   };
 
   const renderRoom = ({ item }: any) => {
-    const isSelected = selectedRoom?._id === item._id;
+    const isSelected = selectedRoom ? (selectedRoom._id ? selectedRoom._id === item._id : selectedRoom._offlineId === item._offlineId) : false;
     const { bg, text } = getStatusStyles(item.status);
     
     return (
@@ -421,6 +476,12 @@ export const RoomsScreen = ({ navigation }: any) => {
               </View>
             </View>
           </View>
+          
+          {isOffline && (
+            <View style={{ backgroundColor: colors.warning, padding: 8, alignItems: 'center' }}>
+              <Text style={{ color: colors.white, fontWeight: 'bold' }}>Offline Mode - Showing Cached Data</Text>
+            </View>
+          )}
 
           {/* Filters */}
           <View style={styles.filtersWrapper}>
@@ -450,7 +511,7 @@ export const RoomsScreen = ({ navigation }: any) => {
             <FlatList
               style={{ flex: 1 }}
               data={rooms.filter(r => filter === 'All' || r.status === filter)}
-              keyExtractor={item => item._id}
+              keyExtractor={item => item._id || item._offlineId}
               key={`grid-${numCols}`}
               numColumns={numCols}
               contentContainerStyle={styles.grid}

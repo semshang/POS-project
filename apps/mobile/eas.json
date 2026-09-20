@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE_WITH_YOUR_SERVER_URL"
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.67:8000"
       }
     },
     "production": {
@@ -23,7 +23,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE_WITH_YOUR_SERVER_URL"
+        "EXPO_PUBLIC_API_URL": "https://pos-project-itgh.onrender.com"
       }
     }
   },

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Modal, Alert, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Modal, Alert, ScrollView, RefreshControl, DeviceEventEmitter } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ClipboardList, Clock, ChevronRight, User, X, AlertTriangle, ArrowRightLeft, Pause, Check, XCircle, CreditCard, ArrowRight, Utensils } from 'lucide-react-native';
+import { ClipboardList, Clock, ChevronRight, User, X, AlertTriangle, ArrowRightLeft, Pause, Check, XCircle, CreditCard, ArrowRight, Utensils, RefreshCw } from 'lucide-react-native';
 import { colors } from "../../styles/colors";
 import { typography } from "../../styles/typography";
 import { apiClient } from '../../api/client';
@@ -35,6 +35,7 @@ export const OrdersScreen = ({ route }: any) => {
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
   const [transferRoomNo, setTransferRoomNo] = useState('');
   const [showTransferInput, setShowTransferInput] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = React.useCallback(async () => {
@@ -71,10 +72,15 @@ export const OrdersScreen = ({ route }: any) => {
        setSelectedOrder((prev: any) => (prev && prev._id === updatedOrder._id ? updatedOrder : prev));
     });
 
+    const syncListener = DeviceEventEmitter.addListener('offlineSyncComplete', () => {
+      fetchOrders(false);
+    });
+
     return () => {
        clearInterval(interval);
        socket.off('newOrder');
        socket.off('orderUpdated');
+       syncListener.remove();
     };
   }, [route?.params?.filter]);
 
@@ -91,14 +97,50 @@ export const OrdersScreen = ({ route }: any) => {
   const fetchOrders = async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
-      const response = await apiClient.get('/order');
-      if (response.data?.data) {
-        setOrders(response.data.data);
-      } else if (Array.isArray(response.data)) {
-        setOrders(response.data);
+      
+      const { default: NetInfo } = await import('@react-native-community/netinfo');
+      const offline = await NetInfo.fetch().then(s => !s.isConnected);
+      setIsOffline(offline);
+
+      if (offline) {
+        const { getCachedData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+        const { getOfflineOrders } = await import('../../utils/syncManager');
+        const cachedOrders = await getCachedData(CACHE_KEYS.ORDERS);
+        const offlinePendingOrders = await getOfflineOrders();
+        if (cachedOrders || offlinePendingOrders.length > 0) {
+          setOrders([...offlinePendingOrders, ...(cachedOrders || [])]);
+        }
+        return;
       }
+
+      const response = await apiClient.get('/order');
+      let fetchedOrders = [];
+      if (response.data?.data) {
+        fetchedOrders = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        fetchedOrders = response.data;
+      }
+      
+      const { getOfflineOrders } = await import('../../utils/syncManager');
+      const offlinePendingOrders = await getOfflineOrders();
+      
+      const combinedOrders = [...offlinePendingOrders, ...fetchedOrders];
+      setOrders(combinedOrders);
+      
+      const { cacheData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+      await cacheData(CACHE_KEYS.ORDERS, fetchedOrders);
     } catch (error) {
       console.error('Failed to fetch orders', error);
+      const { getCachedData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+      const { getOfflineOrders } = await import('../../utils/syncManager');
+      
+      const cachedOrders = await getCachedData(CACHE_KEYS.ORDERS);
+      const offlinePendingOrders = await getOfflineOrders();
+      
+      if (cachedOrders || offlinePendingOrders.length > 0) {
+        setOrders([...offlinePendingOrders, ...(cachedOrders || [])]);
+        setIsOffline(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -237,27 +279,44 @@ export const OrdersScreen = ({ route }: any) => {
   };
 
   const renderOrderCard = ({ item }: { item: any }) => {
-    const elapsedMinutes = Math.floor((Date.now() - new Date(item.createdAt).getTime()) / 60000);
-    const isDelayed = elapsedMinutes > 10 && item.orderStatus === 'New';
+    const itemDate = item.createdAt || item.savedAt || new Date().toISOString();
+    const elapsedMinutes = Math.floor((Date.now() - new Date(itemDate).getTime()) / 60000);
+    const isDelayed = elapsedMinutes > 10 && item.orderStatus === 'New' && !item._offlineId;
     const isSelected = isTablet && selectedOrder?._id === item._id;
+    const isOffline = !!item._offlineId;
+    const hasSyncError = !!item.syncError;
+    
+    let statusText = item.orderStatus || 'New';
+    let statusBgColor = getStatusColor(item.orderStatus) + '20';
+    let statusTextColor = getStatusColor(item.orderStatus);
+
+    if (hasSyncError) {
+      statusText = 'Sync Failed';
+      statusTextColor = colors.error;
+      statusBgColor = colors.error + '20';
+    } else if (isOffline) {
+      statusText = 'Pending Sync';
+      statusTextColor = colors.warning;
+      statusBgColor = colors.warning + '20';
+    }
     
     return (
       <TouchableOpacity 
-        style={[styles.card, isDelayed && { borderColor: colors.error, borderWidth: 1 }, isSelected && { borderColor: colors.primary, borderWidth: 2 }]} 
+        style={[styles.card, (isDelayed || hasSyncError) && { borderColor: colors.error, borderWidth: 1 }, isSelected && { borderColor: colors.primary, borderWidth: 2 }]} 
         activeOpacity={0.8} 
         onPress={() => openOrder(item)}
       >
         <View style={styles.cardHeader}>
           <View>
             <Text style={styles.orderId}>{orderHeading(item)}</Text>
-            <Text style={[styles.timeText, isDelayed && { color: colors.error }]}>
-              {isDelayed ? <AlertTriangle size={12} color={colors.error} style={{ marginRight: 4 }} /> : <Clock size={12} color={colors.subtext} style={{ marginRight: 4 }} />}
-              {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({elapsedMinutes}m)
+            <Text style={[styles.timeText, (isDelayed || hasSyncError) && { color: colors.error }]}>
+              {isDelayed || hasSyncError ? <AlertTriangle size={12} color={colors.error} style={{ marginRight: 4 }} /> : <Clock size={12} color={colors.subtext} style={{ marginRight: 4 }} />}
+              {new Date(itemDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({elapsedMinutes}m)
             </Text>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.orderStatus) + '20' }]}>
-            <Text style={[styles.statusText, { color: getStatusColor(item.orderStatus) }]}>
-              {item.orderStatus || 'New'}
+          <View style={[styles.statusBadge, { backgroundColor: statusBgColor }]}>
+            <Text style={[styles.statusText, { color: statusTextColor }]}>
+              {statusText}
             </Text>
           </View>
         </View>
@@ -367,7 +426,7 @@ export const OrdersScreen = ({ route }: any) => {
 
           {/* Time & Payment Info */}
           <View style={{ marginTop: 12, paddingHorizontal: 4 }}>
-            <Text style={[typography.caption, { color: colors.subtext, marginBottom: 4 }]}>Order Time: {new Date(selectedOrder.createdAt).toLocaleString()}</Text>
+            <Text style={[typography.caption, { color: colors.subtext, marginBottom: 4 }]}>Order Time: {new Date(selectedOrder.createdAt || selectedOrder.savedAt || new Date()).toLocaleString()}</Text>
             {selectedOrder.completedAt && (
               <Text style={[typography.caption, { color: colors.subtext, marginBottom: 4 }]}>Payment Time: {new Date(selectedOrder.completedAt).toLocaleString()}</Text>
             )}
@@ -375,6 +434,63 @@ export const OrdersScreen = ({ route }: any) => {
                <Text style={[typography.caption, { color: colors.subtext }]}>Receipt #: REC-{selectedOrder._id?.slice(-5).toUpperCase()}</Text>
             )}
           </View>
+
+          {/* Sync Error Block */}
+          {selectedOrder.syncError ? (
+            <View style={{ backgroundColor: colors.error + '20', padding: 16, borderRadius: 12, marginTop: 16 }}>
+              <Text style={[typography.h4, { color: colors.error, marginBottom: 4 }]}>Sync Failed</Text>
+              <Text style={[typography.body2, { color: colors.error, marginBottom: 12 }]}>{selectedOrder.syncError}</Text>
+              
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <TouchableOpacity 
+                  style={{ backgroundColor: colors.primary, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 }}
+                  onPress={async () => {
+                    import('../../utils/syncManager').then(({ syncOfflineOrders }) => {
+                       syncOfflineOrders().then(() => fetchOrders());
+                    });
+                  }}
+                >
+                  <Text style={{ color: colors.white, fontWeight: 'bold' }}>Retry Sync</Text>
+                </TouchableOpacity>
+
+                {selectedOrder.orderType === 'Room Service' && (
+                  <TouchableOpacity 
+                    style={{ backgroundColor: colors.warning, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 }}
+                    onPress={async () => {
+                      import('../../utils/syncManager').then(({ updateOfflineOrder, syncOfflineOrders }) => {
+                        updateOfflineOrder(selectedOrder._offlineId, { orderType: 'Take Away', paymentMethod: 'Cash', roomNumber: undefined, room: undefined }).then(() => {
+                           setSelectedOrder({ ...selectedOrder, orderType: 'Take Away', syncError: undefined });
+                           syncOfflineOrders().then(() => fetchOrders());
+                        });
+                      });
+                    }}
+                  >
+                    <Text style={{ color: colors.white, fontWeight: 'bold' }}>Convert to Take Away & Retry</Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity 
+                  style={{ backgroundColor: colors.error, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 }}
+                  onPress={async () => {
+                    import('../../utils/syncManager').then(({ discardOfflineOrder }) => {
+                      discardOfflineOrder(selectedOrder._offlineId).then(() => {
+                        setSelectedOrder(null);
+                        setModalVisible(false);
+                        fetchOrders();
+                      });
+                    });
+                  }}
+                >
+                  <Text style={{ color: colors.white, fontWeight: 'bold' }}>Discard</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : selectedOrder._offlineId ? (
+            <View style={{ backgroundColor: colors.warning + '20', padding: 16, borderRadius: 12, marginTop: 16, alignItems: 'center' }}>
+               <Text style={[typography.h4, { color: colors.warning }]}>Pending Sync</Text>
+               <Text style={[typography.body2, { color: colors.subtext, textAlign: 'center', marginTop: 4 }]}>This order is saved locally. It will sync automatically when online.</Text>
+            </View>
+          ) : null}
 
           {/* Status */}
           <View style={styles.statusRowNew}>
@@ -387,7 +503,7 @@ export const OrdersScreen = ({ route }: any) => {
 
           {/* Action Buttons */}
           <View style={styles.actionButtonsContainer}>
-            {selectedOrder.orderStatus !== 'Completed' && selectedOrder.orderStatus !== 'Cancelled' && (
+            {!selectedOrder._offlineId && selectedOrder.orderStatus !== 'Completed' && selectedOrder.orderStatus !== 'Cancelled' && (
               <TouchableOpacity 
                 style={[styles.actionBtn, { backgroundColor: colors.error }]} 
                 onPress={() => setCancelModalVisible(true)}
@@ -398,9 +514,9 @@ export const OrdersScreen = ({ route }: any) => {
               </TouchableOpacity>
             )}
 
-            {selectedOrder.orderStatus === 'New' && (
+            {!selectedOrder._offlineId && selectedOrder.orderStatus === 'New' && (
               <TouchableOpacity 
-                style={[styles.actionBtn, { backgroundColor: colors.info }]} 
+                style={[styles.actionBtn, { backgroundColor: colors.warning }]} 
                 onPress={() => updateOrderStatus('In Progress')}
                 activeOpacity={0.8}
               >
@@ -409,7 +525,7 @@ export const OrdersScreen = ({ route }: any) => {
               </TouchableOpacity>
             )}
 
-            {selectedOrder.orderStatus === 'In Progress' && (
+            {!selectedOrder._offlineId && selectedOrder.orderStatus === 'In Progress' && (
               <TouchableOpacity 
                 style={[styles.actionBtn, { backgroundColor: colors.success }]} 
                 onPress={() => updateOrderStatus('Ready')}
@@ -420,7 +536,7 @@ export const OrdersScreen = ({ route }: any) => {
               </TouchableOpacity>
             )}
 
-            {(selectedOrder.orderStatus === 'Ready' || selectedOrder.orderStatus === 'In Progress' || selectedOrder.orderStatus === 'New') && (
+            {!selectedOrder._offlineId && (selectedOrder.orderStatus === 'Ready' || selectedOrder.orderStatus === 'In Progress' || selectedOrder.orderStatus === 'New') && (
               <TouchableOpacity 
                 style={[styles.actionBtn, { backgroundColor: '#073726' }]} 
                 onPress={() => setCheckoutVisible(true)}
@@ -445,9 +561,28 @@ export const OrdersScreen = ({ route }: any) => {
           <View style={styles.header}>
             <SafeAreaView edges={['top']} />
             <View style={styles.headerRow}>
+              <View style={{ width: 32 }} />
               <Text style={[typography.h3, { color: colors.white, textAlign: 'center', flex: 1 }]}>Orders</Text>
+              
+              <TouchableOpacity 
+                onPress={async () => {
+                   setRefreshing(true);
+                   import('../../utils/syncManager').then(({ syncOfflineOrders }) => {
+                     syncOfflineOrders().then(() => fetchOrders()).finally(() => setRefreshing(false));
+                   });
+                }} 
+                style={{ padding: 4 }}
+              >
+                <RefreshCw color={colors.white} size={24} />
+              </TouchableOpacity>
             </View>
           </View>
+
+          {isOffline && (
+            <View style={{ backgroundColor: colors.warning, padding: 8, alignItems: 'center' }}>
+              <Text style={{ color: colors.white, fontWeight: 'bold' }}>Offline Mode - Showing Cached Data</Text>
+            </View>
+          )}
 
           <View style={styles.tabContainer}>
              <View style={styles.tabWrapper}>

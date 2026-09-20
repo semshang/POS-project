@@ -104,6 +104,7 @@ export const MenuScreen = ({ navigation, route }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedItemToView, setSelectedItemToView] = useState<any>(null);
+  const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -193,18 +194,54 @@ export const MenuScreen = ({ navigation, route }: any) => {
   const fetchData = async () => {
     try {
       setLoading(true);
+      const offline = await NetInfo.fetch().then(s => !s.isConnected);
+      setIsOffline(offline);
+
+      if (offline) {
+        const { getCachedData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+        const cachedMenu = await getCachedData(CACHE_KEYS.MENU);
+        const cachedCat = await getCachedData(CACHE_KEYS.CATEGORIES);
+        if (cachedMenu) setMenuItems(cachedMenu);
+        if (cachedCat) setCategories(cachedCat);
+        return;
+      }
+
       const [menuRes, catRes] = await Promise.all([
         apiClient.get('/menu'),
         apiClient.get('/category')
       ]);
 
-      if (menuRes.data?.data) setMenuItems(menuRes.data.data);
-      else if (menuRes.data?.menuItems) setMenuItems(menuRes.data.menuItems);
+      let menus = [];
+      let cats = [];
 
-      if (catRes.data?.categories) setCategories(catRes.data.categories);
-      else if (catRes.data?.data) setCategories(catRes.data.data);
+      if (menuRes.data?.data) menus = menuRes.data.data;
+      else if (menuRes.data?.menuItems) menus = menuRes.data.menuItems;
+
+      if (catRes.data?.categories) cats = catRes.data.categories;
+      else if (catRes.data?.data) cats = catRes.data.data;
+
+      setMenuItems(menus);
+      setCategories(cats);
+
+      const { cacheData, CACHE_KEYS, cacheImage } = await import('../../utils/OfflineCacheManager');
+      await cacheData(CACHE_KEYS.MENU, menus);
+      await cacheData(CACHE_KEYS.CATEGORIES, cats);
+
+      // Async pre-fetch images for offline caching
+      menus.forEach((item: any) => {
+        if (item.image) {
+          cacheImage(item.image).catch(() => {});
+        }
+      });
     } catch (error) {
       console.error('Failed to fetch menu', error);
+      // Fallback on error if it's a network issue
+      const { getCachedData, CACHE_KEYS } = await import('../../utils/OfflineCacheManager');
+      const cachedMenu = await getCachedData(CACHE_KEYS.MENU);
+      if (cachedMenu) {
+         setMenuItems(cachedMenu);
+         setIsOffline(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -475,6 +512,12 @@ export const MenuScreen = ({ navigation, route }: any) => {
               </View>
             </View>
           </View>
+          
+          {isOffline && (
+            <View style={{ backgroundColor: colors.warning, padding: 8, alignItems: 'center' }}>
+              <Text style={{ color: colors.white, fontWeight: 'bold' }}>Offline Mode - Showing Cached Data</Text>
+            </View>
+          )}
 
           <View style={styles.searchContainer}>
             <Input
@@ -755,11 +798,25 @@ const styles = StyleSheet.create({
 
 const MenuItemCard = React.memo(({ item, cartItem, isTablet, cardWidth, onPressItem, onAddCart, onUpdateCartQty }: any) => {
   const isOut = item.isAvailable === false;
+  const [imgUri, setImgUri] = useState<string>(item.image?.startsWith('http') ? item.image : `${getApiBaseUrl()}${item.image}`);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (item.image) {
+      import('../../utils/OfflineCacheManager').then(({ getLocalImageUri }) => {
+        getLocalImageUri(item.image).then(uri => {
+          if (isMounted && uri) setImgUri(uri);
+        });
+      });
+    }
+    return () => { isMounted = false; };
+  }, [item.image]);
+
   return (
     <View style={[styles.card, { width: cardWidth || (isTablet ? '31%' : '48%') }, isOut && { opacity: 0.6 }]}>
       <TouchableOpacity activeOpacity={0.8} onPress={() => onPressItem(item)}>
         <Image
-          source={{ uri: item.image?.startsWith('http') ? item.image : `${getApiBaseUrl()}${item.image}` }}
+          source={{ uri: imgUri }}
           style={styles.itemImage}
           defaultSource={{ uri: `https://ui-avatars.com/api/?name=${item.name.charAt(0)}&background=1E7B44&color=fff&size=150` }}
           resizeMode="contain"

@@ -12,7 +12,7 @@ import { LogBox, View, ActivityIndicator } from 'react-native';
 import { ThemeProvider, useTheme } from './src/theme/theme';
 import { restoreToken } from './src/store/slices/authSlice';
 import NetInfo from '@react-native-community/netinfo';
-import { syncOfflineOrders, syncOfflineReservations } from './src/utils/syncManager';
+import { syncOfflineOrders, syncOfflineReservations, syncOfflineRooms } from './src/utils/syncManager';
 
 const originalWarn = console.warn;
 console.warn = (...args) => {
@@ -46,6 +46,7 @@ const AppContent = () => {
       if (state.isConnected) {
         syncOfflineOrders();
         syncOfflineReservations();
+        syncOfflineRooms();
       }
     });
     return () => unsubscribe();
