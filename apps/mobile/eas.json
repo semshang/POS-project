@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 21.0.1",
+    "version": ">= 24.7.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -12,19 +12,10 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.67:8000"
       }
     },
     "production": {
-      "autoIncrement": true,
-      "android": {
-        "buildType": "apk"
-      },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://pos-project-itgh.onrender.com"
-      }
+      "autoIncrement": true
     }
   },
   "submit": {

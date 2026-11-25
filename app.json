@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "0ac82501-a788-45c6-aff4-4f680e957267"
+      }
+    },
+    "android": {
+      "package": "com.semshang.paradiseinnpos"
+    }
+  }
+}
